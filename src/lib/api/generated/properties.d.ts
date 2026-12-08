@@ -254,7 +254,7 @@ export interface paths {
     post?: never;
     /**
      * Permanently delete an archived property
-     * @description Admin only. Existing nonarchived property returns 409. Missing record returns 404, including retry after deletion. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.
+     * @description Admin only. Existing nonarchived property returns 409. An archived property referenced by deal history returns 409 DEAL_REFERENCE_EXISTS. Missing record returns 404, including retry after deletion. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.
      */
     delete: operations["deleteProperty"];
     options?: never;

@@ -1,6 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  Suspense,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,7 +46,11 @@ import {
   budgetLabel,
 } from "./lead-presentation";
 import { LeadSection } from "./lead-form-fields";
+import { LeadConnection } from "@/features/client-portal/lead-connection";
+import type { LinkStatus } from "@/features/client-portal/types";
 import { useDirtyForm } from "./use-dirty-form";
+import { LeadDealAction } from "@/features/deal-commissions/lead-deal-action";
+import type { DealByLead } from "@/features/deal-commissions/types";
 
 const entrySchema = z.object({
   kind: z.enum(["note", "call"]),
@@ -68,6 +78,8 @@ export function LeadDetail({
   saved,
   viewings,
   tasks,
+  portalStatus,
+  dealLookup,
 }: {
   initialLead: Detail;
   initialActivity: Page<Activity>;
@@ -76,6 +88,8 @@ export function LeadDetail({
   saved: boolean;
   viewings?: ReactNode;
   tasks?: ReactNode;
+  portalStatus?: Promise<LinkStatus | null | false>;
+  dealLookup?: DealByLead | null;
 }) {
   const ready = useClientReady();
   const router = useRouter();
@@ -354,12 +368,25 @@ export function LeadDetail({
             Received <LeadDate value={lead.createdAt} />
           </p>
         </div>
-        <Link
-          href={`/crm/leads/${lead.id}/edit`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Edit details
-        </Link>
+        <div className="flex flex-wrap items-start gap-2">
+          {manager && dealLookup !== undefined && (
+            <LeadDealAction
+              key={`${lead.id}:${dealLookup === null ? "unavailable" : (dealLookup.deal?.id ?? "none")}`}
+              leadId={lead.id}
+              stage={lead.stage}
+              initial={dealLookup}
+            />
+          )}
+          <Link
+            href={`/crm/leads/${lead.id}/edit`}
+            className={buttonVariants({
+              variant: "outline",
+              className: "min-h-11",
+            })}
+          >
+            Edit details
+          </Link>
+        </div>
       </header>
       <p role="status" className="sr-only">
         {announcement}
@@ -421,6 +448,25 @@ export function LeadDetail({
               </div>
             </dl>
           </LeadSection>
+          {portalStatus !== undefined && (
+            <Suspense
+              fallback={
+                <span role="status" className="sr-only">
+                  Loading client connection…
+                </span>
+              }
+            >
+              <LeadConnection
+                key={lead.id + ":" + lead.version}
+                id={lead.id}
+                email={lead.email}
+                version={lead.version}
+                serverVersion={initialLead.version}
+                manager={manager}
+                status={portalStatus}
+              />
+            </Suspense>
+          )}
           <LeadSection title="Requirements">
             <p className="text-sm">
               {lead.purpose === "rent" ? "Looking to rent" : "Looking to buy"}

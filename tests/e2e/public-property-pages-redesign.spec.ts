@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { capturePublicPage } from "../fixtures/public-capture";
+const portalEnabled = process.env.STAFF_E2E_CLIENT_PORTAL === "1";
 
 test("listings use horizontal rows, outlined navigation and a single sort", async ({
   page,
@@ -16,14 +17,19 @@ test("listings use horizontal rows, outlined navigation and a single sort", asyn
   await expect(page.getByLabel("Sort by", { exact: true })).toHaveCount(1);
   const cards = page.getByTestId("property-card");
   await expect(cards.first()).toBeVisible();
-  await expect(cards.first().getByRole("link")).toHaveAccessibleName(
-    /^View property: .+/,
-  );
+  await expect(
+    cards.first().getByRole("link", { name: /^View property:/ }),
+  ).toHaveAccessibleName(/^View property: .+/);
+  if (portalEnabled) {
+    await expect(
+      cards.getByRole("link", { name: "Save property", exact: true }),
+    ).toHaveCount(await cards.count());
+  }
   const geometry = await cards.evaluateAll((elements) =>
     elements.map((card) => {
       const photo = card.querySelector('[data-slot="property-image"]')!;
       const content = card.querySelector('[data-slot="card-content"]')!;
-      const link = card.querySelector("a")!;
+      const link = card.querySelector('a[aria-label^="View property:"]')!;
       const photoBox = photo.getBoundingClientRect();
       const contentBox = content.getBoundingClientRect();
       const actionStyle = getComputedStyle(link);
@@ -47,7 +53,7 @@ test("listings use horizontal rows, outlined navigation and a single sort", asyn
     expect(Math.abs(row.contentTop - row.photoTop)).toBeLessThanOrEqual(2);
     expect(row.border).toBeGreaterThanOrEqual(1);
     expect(["rgba(0, 0, 0, 0)", "transparent"]).toContain(row.background);
-    expect(row.links).toBe(1);
+    expect(row.links).toBe(portalEnabled ? 2 : 1);
     expect(row.action).toContain("View property");
     if (index) {
       expect(row.top).toBeGreaterThan(geometry[index - 1]!.bottom);
@@ -136,7 +142,14 @@ test("listing cards stack and stay within narrow and zoom-equivalent viewports",
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    await expect(card.getByRole("link")).toBeVisible();
+    await expect(
+      card.getByRole("link", { name: /^View property:/ }),
+    ).toBeVisible();
+    if (portalEnabled)
+      await expect(
+        card.getByRole("link", { name: "Save property", exact: true }),
+      ).toBeVisible();
+    await expect(card.getByRole("link")).toHaveCount(portalEnabled ? 2 : 1);
     if (width === 320)
       await capturePublicPage(page, testInfo.outputPath("listings-320.png"));
   }

@@ -1,14 +1,17 @@
 import { PropertyCard } from "./property-card";
+import type { ReactNode } from "react";
 import type { PublicPropertySummary } from "../data/types";
 
 export function PropertyGrid({
   properties,
   resultsQuery,
   home = false,
+  action,
 }: {
   properties: readonly PublicPropertySummary[];
   resultsQuery?: string;
   home?: boolean;
+  action?: (propertyId: string) => ReactNode;
 }) {
   return (
     <div
@@ -22,6 +25,7 @@ export function PropertyGrid({
           property={property}
           resultsQuery={resultsQuery}
           home={home}
+          action={action?.(property.id)}
         />
       ))}
     </div>

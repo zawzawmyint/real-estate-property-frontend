@@ -6,6 +6,7 @@ import { NavigationPending } from "@/components/ui/navigation-pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PropertyFilters } from "./property-filters";
 import { PropertyGrid } from "./property-grid";
+import { publicSaveControl } from "@/features/client-portal/public-save";
 import { PropertyRetry } from "./property-retry";
 import type { getPublicProperties } from "@/lib/api/server";
 
@@ -157,7 +158,11 @@ export async function HomeFeatured({
         </div>
       ) : (
         <>
-          <PropertyGrid properties={collection.items} home />
+          <PropertyGrid
+            properties={collection.items}
+            home
+            action={publicSaveControl}
+          />
           {collection.items.some((property) => property.isDemo) && (
             <p className="home-demo-note">
               Our sample collection includes demo properties with AI-generated

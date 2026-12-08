@@ -1,4 +1,5 @@
 import { PublicHeader } from "@/components/layout/public-header";
+import { portalEnabled } from "@/features/client-portal/server";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PropertyChat } from "@/features/public-chat/public/property-chat";
 import "./public.css";
@@ -11,7 +12,7 @@ export default function PublicLayout({
 }) {
   return (
     <div className="public-site flex min-h-dvh flex-col">
-      <PublicHeader />
+      <PublicHeader portalEnabled={portalEnabled()} />
       {children}
       <PublicFooter />
       {process.env.PUBLIC_CHAT_ENABLED === "true" && <PropertyChat />}

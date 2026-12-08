@@ -7,10 +7,12 @@ import { cn } from "@/lib/utils";
 export function WorkspaceSidebar({
   compact = false,
   auditAccess,
+  agent,
   account,
 }: {
   compact?: boolean;
   auditAccess: boolean;
+  agent?: boolean;
   account: ReactNode;
 }) {
   return (
@@ -22,7 +24,11 @@ export function WorkspaceSidebar({
     >
       <div className="flex-1">
         <p className="sr-only">Workspace</p>
-        <WorkspaceNavigation showLabels={!compact} auditAccess={auditAccess} />
+        <WorkspaceNavigation
+          showLabels={!compact}
+          auditAccess={auditAccess}
+          agent={agent}
+        />
       </div>
       <div
         className={cn(

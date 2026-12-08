@@ -67,6 +67,7 @@ export function WorkspaceShell({
           <WorkspaceSidebar
             compact={!expanded}
             auditAccess={auditAccess}
+            agent={identity?.role === "agent"}
             account={expanded ? account : compactAccount}
           />
         </div>
@@ -78,7 +79,11 @@ export function WorkspaceShell({
           className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4 sm:px-6 lg:px-8"
         >
           <div className="lg:hidden">
-            <WorkspaceMenu account={account} auditAccess={auditAccess} />
+            <WorkspaceMenu
+              account={account}
+              auditAccess={auditAccess}
+              agent={identity?.role === "agent"}
+            />
           </div>
           <span className="hidden text-sm font-medium text-muted-foreground lg:inline">
             Workspace

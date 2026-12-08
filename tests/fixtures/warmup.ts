@@ -27,6 +27,31 @@ export default async function warmup() {
         throw new Error(`Warmup ${path}: ${response.status()}`);
     }
 
+    if (process.env.STAFF_E2E_CLIENT_PORTAL === "1") {
+      // Warm both auth pages and protected entry points before testing a real login.
+      for (const path of [
+        "/api/v1/client-auth/get-session",
+        "/portal/register",
+        "/portal/login",
+        "/portal/verify-email",
+        "/portal/forgot-password",
+        "/portal/reset-password",
+        "/portal/invitations/accept",
+        "/portal/saved-properties",
+        "/portal/viewings",
+      ]) {
+        const response = await client.get(path);
+        if (!response.ok())
+          throw new Error(`Warmup ${path}: ${response.status()}`);
+      }
+    }
+
+    if (process.env.STAFF_E2E_DEAL_COMMISSIONS === "1") {
+      const response = await client.get("/crm/commissions");
+      if (!response.ok())
+        throw new Error(`Warmup commissions: ${response.status()}`);
+    }
+
     const signIn = await client.post("/api/v1/auth/sign-in/email", {
       data: {
         email: "e2e-property-desktop-admin@example.com",

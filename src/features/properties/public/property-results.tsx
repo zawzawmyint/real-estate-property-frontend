@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EmptyState } from "@/components/layout/empty-state";
 import { getPublicProperties } from "@/lib/api/server";
 import { PropertyGrid } from "./property-grid";
+import { publicSaveControl } from "@/features/client-portal/public-save";
 import { PropertySort } from "./property-filters";
 import { PropertyPagination } from "./property-pagination";
 import { PropertyRetry } from "./property-retry";
@@ -40,7 +41,11 @@ export async function PropertyResults({ query }: { query: string }) {
         <PropertySort query={query} />
       </div>
       {result.items.length ? (
-        <PropertyGrid properties={result.items} resultsQuery={query} />
+        <PropertyGrid
+          properties={result.items}
+          resultsQuery={query}
+          action={publicSaveControl}
+        />
       ) : (
         <EmptyState
           title={result.total ? "No properties on this page" : "No homes found"}

@@ -7,6 +7,11 @@ const apiOrigin = parseApiOrigin(process.env.API_URL);
 const nextConfig: NextConfig = {
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
   poweredByHeader: false,
+  logging: {
+    // Native verification uses a query token; invitation confirmation passes a token to a Server Action.
+    incomingRequests: { ignore: [/\/api\/v1\/client-auth\/verify-email/] },
+    serverFunctions: false,
+  },
   ...(process.env.E2E_TEST_RUN === "1"
     ? {
         devIndicators: false as const,
@@ -20,7 +25,10 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async rewrites() {
     return [
-      { source: "/api/v1/:path*", destination: `${apiOrigin}/api/v1/:path*` },
+      {
+        source: "/api/v1/:path((?!client-auth(?:/|$)).*)",
+        destination: `${apiOrigin}/api/v1/:path`,
+      },
     ];
   },
 };

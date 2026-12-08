@@ -8,6 +8,7 @@ export const entities = [
   "lead",
   "viewing",
   "task",
+  "deal",
   "import",
 ] as const;
 export const actions = [
@@ -32,6 +33,13 @@ export const actions = [
   "task.updated",
   "task.completed",
   "task.cancelled",
+  "deal.created",
+  "deal.terms_updated",
+  "deal.receipt_recorded",
+  "deal.payout_recorded",
+  "deal.entry_voided",
+  "deal.voided",
+  "deal.replaced",
   "import.completed",
 ] as const;
 const day = 86400000;
@@ -145,6 +153,7 @@ export function targetHref(
     lead: "leads",
     task: "tasks",
     viewing: "viewings",
+    deal: "commissions",
   };
 
   return available && type !== "import" && z.uuid().safeParse(id).success

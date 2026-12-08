@@ -11,6 +11,7 @@ const destinations = [
   ["/crm/leads", "Leads", "leads"],
   ["/crm/viewings", "Viewings", "calendar"],
   ["/crm/tasks", "Tasks", "tasks"],
+  ["/crm/commissions", "Commissions", "commissions"],
   ["/crm/reports/agents", "Reports", "overview"],
   ["/crm/activity-log", "Activity log", "tasks"],
 ] as const;
@@ -18,9 +19,11 @@ const destinations = [
 export function WorkspaceNavigation({
   showLabels = false,
   auditAccess = false,
+  agent = false,
 }: {
   showLabels?: boolean;
   auditAccess?: boolean;
+  agent?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -29,8 +32,12 @@ export function WorkspaceNavigation({
       aria-label="Workspace navigation"
       className={cn("flex gap-2", showLabels ? "flex-col" : "lg:flex-col")}
     >
-      {destinations.map(([href, label, icon]) => {
+      {destinations.map(([href, defaultLabel, icon]) => {
         if (href === "/crm/activity-log" && !auditAccess) return null;
+        const label =
+          agent && href === "/crm/commissions"
+            ? "My commissions"
+            : defaultLabel;
         const active =
           href === "/crm"
             ? pathname === href

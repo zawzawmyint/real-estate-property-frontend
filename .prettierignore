@@ -3,11 +3,13 @@ node_modules
 .delivery-work
 # Backend-owned OpenAPI snapshot; keep its source formatting verbatim.
 docs/contracts/properties.openapi.yaml
+docs/contracts/client-portal.openapi.yaml
 docs/contracts/viewings.openapi.yaml
 docs/contracts/tasks.openapi.yaml
 docs/contracts/dashboard.openapi.yaml
 docs/contracts/agent-performance.openapi.yaml
 docs/contracts/record-audit-log.openapi.yaml
+docs/contracts/deal-commissions.openapi.yaml
 out
 coverage
 playwright-report

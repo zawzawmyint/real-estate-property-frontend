@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { type PublicPropertySummary } from "../data/types";
@@ -12,17 +13,24 @@ export function PropertyCard({
   property,
   resultsQuery,
   home = false,
+  compact = false,
+  action,
 }: {
   property: PublicPropertySummary;
   resultsQuery?: string;
   home?: boolean;
+  compact?: boolean;
+  action?: ReactNode;
 }) {
   const href = `/properties/${property.id}${resultsQuery ? `?from=${encodeURIComponent(resultsQuery)}` : ""}`;
 
   if (!home)
     return (
       <Card
-        className="listing-property-card"
+        className={cn(
+          "listing-property-card",
+          compact && "saved-property-card",
+        )}
         data-testid="property-card"
         role="listitem"
       >
@@ -63,17 +71,20 @@ export function PropertyCard({
               Illustrative home · AI-generated imagery
             </p>
           )}
-          <Link
-            href={href}
-            aria-label={`View property: ${property.title}`}
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              "listing-property-link",
-            )}
-          >
-            View property <span aria-hidden="true">→</span>
-            <NavigationPending />
-          </Link>
+          <div className={compact ? "saved-property-actions" : "contents"}>
+            <Link
+              href={href}
+              aria-label={`View property: ${property.title}`}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "listing-property-link",
+              )}
+            >
+              View property <span aria-hidden="true">→</span>
+              <NavigationPending />
+            </Link>
+            {action}
+          </div>
         </CardContent>
       </Card>
     );
@@ -125,6 +136,9 @@ export function PropertyCard({
           </div>
         </CardContent>
       </Link>
+      {action && (
+        <div className="has-[a,button]:px-5 has-[a,button]:pb-4">{action}</div>
+      )}
     </Card>
   );
 }

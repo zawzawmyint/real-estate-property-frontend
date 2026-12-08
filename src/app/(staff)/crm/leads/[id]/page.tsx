@@ -14,10 +14,12 @@ import { getStaffLead, getStaffActivity } from "@/features/leads/data/server";
 import { LeadApiError } from "@/features/leads/data/request";
 import { safeLeadReturn } from "@/features/leads/data/filters";
 import { LeadDetail } from "@/features/leads/crm/lead-detail";
+import { getLeadPortalState } from "@/features/client-portal/server";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { parseTaskFilters, taskHref } from "@/features/tasks/data/filters";
 import { TaskToolbar } from "@/features/tasks/crm/task-toolbar";
 import { TaskLoading, TaskResults } from "@/features/tasks/crm/results";
+import { getDealByLead } from "@/features/deal-commissions/server";
 export default async function LeadDetailPage({
   params,
   searchParams,
@@ -85,7 +87,17 @@ export default async function LeadDetailPage({
       key={id}
       initialLead={lead}
       initialActivity={activity}
+      portalStatus={
+        staff.role !== "agent" || lead.assignedAgent?.id === staff.id
+          ? getLeadPortalState(id)
+          : undefined
+      }
       manager={staff.role !== "agent"}
+      dealLookup={
+        staff.role !== "agent"
+          ? await getDealByLead(id).catch(() => null)
+          : undefined
+      }
       back={safeLeadReturn(query.from, staff.role)}
       saved={query.saved === "1"}
       tasks={

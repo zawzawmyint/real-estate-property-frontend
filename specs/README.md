@@ -1,8 +1,16 @@
 # Feature specifications
 
+## Deal commissions — implemented locally
+
+- [P3-03 deal commissions and agent shares](deal-commissions/spec.md), [local contract mirror](../docs/contracts/deal-commissions.md) and [implementation plan](../docs/superpowers/plans/2026-12-07-deal-commissions.md): explicit deals, full-collection-before-payment, role-redacted records and actor-scoped idempotency. Backend/frontend full checks, the clean 10-case commission browser run and focused desktop/mobile review replay passed. All five pending additive migrations are applied to the original local database; deployment and production activation remain separate.
+
+## Client portal — verified locally
+
+- [P3-01 client portal](client-portal/spec.md), [local contract mirror](../docs/contracts/client-portal.md) and [delivery plan](../docs/superpowers/plans/2026-11-27-client-portal.md): verified isolated client signup, saved properties and invitation-linked read-only appointments. Backend owns the API contract. Its additive migration is applied to the original local database; production activation, live SMTP/inbox verification and deployment are not claimed.
+
 ## Record activity log — verified locally
 
-- [P3-04 record activity log](record-audit-log/spec.md), [local contract snapshot](../docs/contracts/record-audit-log.md) and [implementation plan](../docs/superpowers/plans/2026-11-26-record-audit-log.md): locally verified Admin/Manager investigation screen with full agency visibility, including Admin actions. Backend owns event persistence and the API contract. Deployment and normal-database migration are not claimed.
+- [P3-04 record activity log](record-audit-log/spec.md), [local contract snapshot](../docs/contracts/record-audit-log.md) and [implementation plan](../docs/superpowers/plans/2026-11-26-record-audit-log.md): locally verified Admin/Manager investigation screen with full agency visibility, including Admin actions. Backend owns event persistence and the API contract. Its additive migration is applied to the original local database; deployment remains separate.
 
 ## Redis notification transport — implemented locally
 

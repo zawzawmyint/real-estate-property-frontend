@@ -271,6 +271,12 @@ export function PropertyForm({
 
         if (!result.ok) {
           setConfirmOpen(false);
+          if (result.error.code === "DEAL_REFERENCE_EXISTS") {
+            setMessage(
+              "This property has deal history. Keep it archived to preserve those records.",
+            );
+            return;
+          }
           failed(result.error);
           return;
         }

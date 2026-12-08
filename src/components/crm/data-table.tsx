@@ -24,6 +24,7 @@ export function DataTable<T>({
   scrollLabel,
   empty,
   renderMobile,
+  mobileBreakpoint = "md",
   variant = "default",
 }: {
   rows: readonly T[];
@@ -33,6 +34,7 @@ export function DataTable<T>({
   scrollLabel?: string;
   empty: ReactNode;
   renderMobile?: (row: T) => ReactNode;
+  mobileBreakpoint?: "md" | "xl";
   variant?: "default" | "workspace";
 }) {
   if (!rows.length) return empty;
@@ -41,7 +43,8 @@ export function DataTable<T>({
       <div
         className={cn(
           "overflow-hidden rounded-xl border border-border bg-card",
-          renderMobile && "hidden md:block",
+          renderMobile &&
+            (mobileBreakpoint === "xl" ? "hidden xl:block" : "hidden md:block"),
         )}
       >
         <Table
@@ -89,7 +92,13 @@ export function DataTable<T>({
         </Table>
       </div>
       {renderMobile && (
-        <ul aria-label={label} className="grid min-w-0 gap-4 md:hidden">
+        <ul
+          aria-label={label}
+          className={cn(
+            "grid min-w-0 gap-4",
+            mobileBreakpoint === "xl" ? "xl:hidden" : "md:hidden",
+          )}
+        >
           {rows.map((row) => (
             <li key={getRowKey(row)} className="min-w-0">
               {renderMobile(row)}
