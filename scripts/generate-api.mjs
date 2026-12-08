@@ -4,6 +4,7 @@ import prettier from "prettier";
 
 for (const domain of [
   "properties",
+  "client-portal",
   "leads",
   "public-agency",
   "public-chat",
@@ -11,6 +12,7 @@ for (const domain of [
   "tasks",
   "dashboard",
   "agent-performance",
+  "deal-commissions",
   "notifications",
   "record-audit-log",
 ]) {

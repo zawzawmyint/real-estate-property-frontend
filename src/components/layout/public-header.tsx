@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Brand } from "@/components/layout/brand";
@@ -8,12 +8,49 @@ import { NavigationDrawer } from "@/components/layout/navigation-drawer";
 import { cn } from "@/lib/utils";
 import { NavigationPending } from "@/components/ui/navigation-pending";
 
+function SiteLink({
+  href,
+  label,
+  pathname,
+}: {
+  href: string;
+  label: string;
+  pathname?: string;
+}) {
+  const active = pathname === href || pathname?.startsWith(href + "/");
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium transition-colors hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+        active && "bg-muted text-primary ring-1 ring-inset ring-primary",
+      )}
+    >
+      {label}
+      <NavigationPending />
+    </Link>
+  );
+}
+function PortalLink({
+  enabled,
+  pathname,
+}: {
+  enabled: Promise<boolean>;
+  pathname?: string;
+}) {
+  return use(enabled) ? (
+    <SiteLink href="/portal" label="Client portal" pathname={pathname} />
+  ) : null;
+}
 function PublicLinks({
   purpose,
   pathname,
+  portalEnabled,
 }: {
   purpose?: string;
   pathname?: string;
+  portalEnabled?: Promise<boolean>;
 }) {
   return (
     <nav
@@ -45,35 +82,28 @@ function PublicLinks({
           ["/agents", "Our agents"],
           ["/contact", "Contact"],
         ] as const
-      ).map(([href, label]) => {
-        const active =
-          pathname === href ||
-          (href === "/agents" && pathname?.startsWith("/agents/"));
-
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium transition-colors hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-              active && "bg-muted text-primary ring-1 ring-inset ring-primary",
-            )}
-          >
-            {label}
-            <NavigationPending />
-          </Link>
-        );
-      })}
+      ).map(([href, label]) => (
+        <SiteLink key={href} href={href} label={label} pathname={pathname} />
+      ))}
+      {portalEnabled && (
+        <Suspense fallback={null}>
+          <PortalLink enabled={portalEnabled} pathname={pathname} />
+        </Suspense>
+      )}
     </nav>
   );
 }
 
-function PublicNavigation() {
+function PublicNavigation({
+  portalEnabled,
+}: {
+  portalEnabled?: Promise<boolean>;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   return (
     <PublicLinks
+      portalEnabled={portalEnabled}
       pathname={pathname}
       purpose={
         pathname === "/properties"
@@ -84,10 +114,12 @@ function PublicNavigation() {
   );
 }
 
-export function PublicHeader() {
+export function PublicHeader({
+  portalEnabled,
+}: { portalEnabled?: Promise<boolean> } = {}) {
   const links = (
-    <Suspense fallback={<PublicLinks />}>
-      <PublicNavigation />
+    <Suspense fallback={<PublicLinks portalEnabled={portalEnabled} />}>
+      <PublicNavigation portalEnabled={portalEnabled} />
     </Suspense>
   );
 

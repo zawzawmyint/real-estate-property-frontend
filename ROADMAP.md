@@ -8,7 +8,7 @@
 
 Track every Phase 1, 2 and 3 feature from the original **Real Estate CRM Checklist**, without treating project setup as completed business functionality.
 
-**Current baseline:** Foundation is complete; 28 Phase 1, eight Phase 2 and one Phase 3 checklist items are locally verified; 6 Phase 1–3 checklist items remain pending. The original five portfolio delivery items are retained separately. This roadmap is the workspace-wide source of truth for feature progress; repository-local specifications define implementation and acceptance.
+**Current baseline:** Foundation is complete; 28 Phase 1, eight Phase 2 and three Phase 3 checklist items are locally verified; 4 Phase 1–3 checklist items remain pending. The original five portfolio delivery items are retained separately. This roadmap is the workspace-wide source of truth for feature progress; repository-local specifications define implementation and acceptance.
 
 **November 5 Git delivery:** Frontend implementation commit `655587e6dc10ea467223c1b1c06c4984f86bba1b` and backend implementation commit `5086b6507f0c12e99a5e309ef6313429a7509c9f` were pushed to their existing working branches after user authorization. The [review remediation](specs/phase-one-review-remediation/spec.md) Git-evidence item F08 is complete. P1-14/P1-18 remain open at 28/30; the later property-form pre-hydration defect was resolved on November 6 in the [property-management specification](specs/property-management/spec.md). No deployment occurred.
 
@@ -254,21 +254,25 @@ The chatbot can reuse public listing filters. P2-03 separately tracks matching p
 
 ### Phase 3 — Optional stretch features
 
-**Release rule:** Consider these only after Phases 1 and the selected Phase 2 features are live. P3-04 is locally verified, but no stretch deployment is authorized or verified by that local delivery.
+**Release rule:** Consider these only after Phases 1 and the selected Phase 2 features are live. P3-01, P3-03 and P3-04 are locally verified, but no stretch deployment is authorized or verified by those local deliveries.
 
-**P3-04 — Verified locally (2026-11-26):** [Record activity log](specs/record-audit-log/spec.md), its [local contract snapshot](docs/contracts/record-audit-log.md) and [implementation plan](docs/superpowers/plans/2026-11-26-record-audit-log.md) cover manager investigation of successful property/lead/viewing/task changes and committed imports. Admin and Manager have identical agency-wide read access, including Admin actions; Agents retain existing lead timelines. The feature uses explicit sensitive-field redaction and coverage start, with no historical backfill. Backend owns the authoritative contract in its repository. Backend and frontend quality gates, disposable migrations/database checks, API parity and dedicated browser checks passed. Deployment, normal-database migration and production retention/backup decisions remain pending; earlier release gates remain unchanged.
+**P3-04 — Verified locally (2026-11-26):** [Record activity log](specs/record-audit-log/spec.md), its [local contract snapshot](docs/contracts/record-audit-log.md) and [implementation plan](docs/superpowers/plans/2026-11-26-record-audit-log.md) cover manager investigation of successful property/lead/viewing/task changes and committed imports. Admin and Manager have identical agency-wide read access, including Admin actions; Agents retain existing lead timelines. The feature uses explicit sensitive-field redaction and coverage start, with no historical backfill. Backend owns the authoritative contract in its repository. Backend and frontend quality gates, disposable migrations/database checks, API parity and dedicated browser checks passed. Its additive migration is applied to the original local database; deployment and production retention/backup decisions remain pending.
 
 #### Extras
 
 **Proposed spec slugs, in checklist order:** `client-portal`, `private-document-uploads`, `deal-commissions`, `record-audit-log`, `arabic-english-localization`.
 
-- [ ] **P3-01** Client portal: saved properties and viewing status
+- [x] **P3-01** [Client portal: saved properties and read-only viewing appointments](specs/client-portal/spec.md)
 - [ ] **P3-02** Document uploads (contracts, IDs)
-- [ ] **P3-03** Commission tracking per deal
+- [x] **P3-03** [Commission tracking per deal](specs/deal-commissions/spec.md)
 - [x] **P3-04** [Activity log of who changed what](specs/record-audit-log/spec.md)
 - [ ] **P3-05** Arabic and English support
 
 Client access must be scoped to the client's own information. Contracts and IDs need private, authorized delivery rather than the existing public-image storage route. Arabic support requires translated content and right-to-left UI acceptance checks.
+
+**P3-03 — Verified locally (2026-12-07):** [Deal commissions specification](specs/deal-commissions/spec.md) and [implementation plan](docs/superpowers/plans/2026-12-07-deal-commissions.md) cover explicit deals from Won leads, agency receipts, full-collection-gated agent payments, correction chains, exact filtered summaries and role-redacted Agent records. Backend full checks passed with 430 tests in 100 files; frontend full checks passed with 502 tests in 70 files and a production build. The clean commission Playwright run passed 10/10 after the tablet card/table breakpoint repair; a later 12-case review matrix had two ambiguous-selector failures, followed by a focused passing desktop/mobile replay of those cases. A consistent backup preceded applying all five pending additive migrations to the original local database; its pre-existing row fingerprints/counts were unchanged, `foreign_key_check`/`db:check` passed, and normal servers were restarted and health-checked. Deployment remains unverified. The broader 22-case portal/commission matrix was not clean in one run because of portal capability timeouts and a shared visual-QA account limit.
+
+**P3-01 — Verified locally (2026-11-30):** [Client portal specification](specs/client-portal/spec.md), [local contract mirror](docs/contracts/client-portal.md) and [delivery plan](docs/superpowers/plans/2026-11-27-client-portal.md) cover isolated verified client accounts, saved properties and invitation-linked read-only appointments. Agents invite from assigned leads; Managers/Admins from any lead. Backend quality checks (417 tests), fresh/populated disposable migrations and `db:check`; frontend API parity and quality checks (487 tests plus production build); focused desktop/mobile browser acceptance (15 passed with three intentional duplicate skips) and native 200% review passed. The broader 102-case attempt is not claimed as clean; its six failures have passing focused replays. Its additive migration is applied to the original local database. Live SMTP/provider inbox testing, deployment, commit and push remain separate.
 
 ### Original delivery checklist — Portfolio delivery
 

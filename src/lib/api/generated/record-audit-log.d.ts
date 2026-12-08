@@ -61,9 +61,17 @@ export interface components {
       | "task.updated"
       | "task.completed"
       | "task.cancelled"
+      | "deal.created"
+      | "deal.terms_updated"
+      | "deal.receipt_recorded"
+      | "deal.payout_recorded"
+      | "deal.entry_voided"
+      | "deal.voided"
+      | "deal.replaced"
       | "import.completed";
     /** @enum {string} */
-    AuditEntityType: "property" | "lead" | "viewing" | "task" | "import";
+    AuditEntityType:
+      "property" | "lead" | "viewing" | "task" | "deal" | "import";
     /** @enum {string} */
     AuditActorKind: "staff" | "website" | "system";
     AuditValue: null | boolean | number | string | string[];
@@ -94,8 +102,7 @@ export interface components {
       role: "admin" | "manager" | "agent";
     };
     AuditEntity: {
-      /** @enum {string} */
-      type: "property" | "lead" | "viewing" | "task" | "import";
+      type: components["schemas"]["AuditEntityType"];
       /** Format: uuid */
       id: string;
       label: string;
@@ -165,7 +172,7 @@ export interface operations {
         to: string;
         actorId?: string;
         actorKind?: "staff" | "website" | "system";
-        entityType?: "property" | "lead" | "viewing" | "task" | "import";
+        entityType?: components["schemas"]["AuditEntityType"];
         entityId?: string;
         action?: components["schemas"]["AuditAction"];
         importId?: string;

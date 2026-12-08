@@ -13,12 +13,20 @@ export function SearchPicker({
   onChange,
   disabled = false,
   currentLabel,
+  emptyLabel,
+  loadOptions,
 }: {
   kind: "agent" | "property";
   value: string;
   onChange: (value: string, option?: Option) => void;
   disabled?: boolean;
   currentLabel?: string;
+  emptyLabel?: string;
+  loadOptions?: (
+    query: string,
+    page: number,
+    signal: AbortSignal,
+  ) => Promise<{ items: Option[]; total: number; pageSize: number }>;
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
@@ -36,8 +44,9 @@ export function SearchPicker({
     const timer = setTimeout(() => {
       setLoading(true);
       setError("");
-      const request =
-        kind === "agent"
+      const request = loadOptions
+        ? loadOptions(query, page, controller.signal)
+        : kind === "agent"
           ? getCandidates(query, page, controller.signal).then((data) => ({
               ...data,
               items: data.items.map((item) => ({
@@ -47,7 +56,9 @@ export function SearchPicker({
             }))
           : getPropertyCandidates(query, page, controller.signal);
       request
-        .then(setResult)
+        .then((options) => {
+          if (!controller.signal.aborted) setResult(options);
+        })
         .catch(() => {
           if (!controller.signal.aborted)
             setError("Options could not be loaded.");
@@ -60,7 +71,7 @@ export function SearchPicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [kind, page, query, retry]);
+  }, [kind, loadOptions, page, query, retry]);
   return (
     <div className="min-w-0 space-y-3">
       <FieldLabel htmlFor={`${id}-search`}>
@@ -92,7 +103,8 @@ export function SearchPicker({
             onChange={() => onChange("")}
           />
           <span>
-            {kind === "agent" ? "Unassigned" : "No property selected"}
+            {emptyLabel ??
+              (kind === "agent" ? "Unassigned" : "No property selected")}
           </span>
         </label>
         {value && !result?.items.some((item) => item.id === value) && (
@@ -127,7 +139,9 @@ export function SearchPicker({
           <p className="p-3 text-sm text-muted-foreground">
             {kind === "agent"
               ? "No active agents found."
-              : "No eligible properties on this result page."}
+              : loadOptions
+                ? "No properties match this search."
+                : "No eligible properties on this result page."}
           </p>
         )}
       </fieldset>

@@ -8,9 +8,11 @@ import type { ReactNode } from "react";
 export function WorkspaceMenu({
   account,
   auditAccess,
+  agent,
 }: {
   account: ReactNode;
   auditAccess: boolean;
+  agent?: boolean;
 }) {
   return (
     <NavigationDrawer
@@ -18,7 +20,11 @@ export function WorkspaceMenu({
       desktopQuery="(min-width: 1024px)"
       heading={<Brand />}
     >
-      <WorkspaceSidebar account={account} auditAccess={auditAccess} />
+      <WorkspaceSidebar
+        account={account}
+        auditAccess={auditAccess}
+        agent={agent}
+      />
     </NavigationDrawer>
   );
 }

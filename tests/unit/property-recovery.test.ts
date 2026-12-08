@@ -3,6 +3,9 @@ import { isValidElement, Children, type ReactElement } from "react";
 
 const backend = vi.hoisted(() => ({ getPublicProperty: vi.fn() }));
 vi.mock("@/lib/api/server", () => backend);
+vi.mock("@/features/client-portal/public-save", () => ({
+  publicSaveControl: vi.fn(),
+}));
 vi.mock("@/features/leads/public/property-inquiry-card", () => ({
   PropertyInquiryCard: () => null,
 }));

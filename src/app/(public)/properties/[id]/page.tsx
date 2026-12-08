@@ -15,6 +15,7 @@ import {
   serializePropertyFilters,
 } from "@/features/properties/data/filters";
 import { PropertyGallery } from "@/features/properties/public/property-gallery";
+import { publicSaveControl } from "@/features/client-portal/public-save";
 import { PropertyDetails } from "@/features/properties/public/property-details";
 import { PropertyRetry } from "@/features/properties/public/property-retry";
 import { propertyIdSchema } from "@/features/properties/data/action-input";
@@ -99,6 +100,7 @@ export default async function PropertyPage({
           {property.title}
         </h1>
       </header>
+      {publicSaveControl(property.id)}
       <div className="property-detail-layout">
         <article className="min-w-0">
           <p className="property-detail-location">

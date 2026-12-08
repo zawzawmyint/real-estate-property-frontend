@@ -8,6 +8,7 @@ if (!Number.isInteger(backendPort) || backendPort < 1 || backendPort > 65535)
 const upstream = `http://127.0.0.1:${backendPort}`;
 const rules = new Map();
 const publicAgencyPaths = new Set([
+  "/api/v1/public/client-portal",
   "/api/v1/public/agency",
   "/api/v1/public/agents",
   "/api/v1/public/agents/amira-hassan",
@@ -41,7 +42,10 @@ function matches(rule, incoming, url, body) {
     !incoming.headers.cookie?.split(";").some((cookie) => {
       const [name, ...value] = cookie.trim().split("=");
       return (
-        name === "agency.session" &&
+        name ===
+          (rule.path === "/api/v1/client/saved-properties/state"
+            ? "agency.client.session"
+            : "agency.session") &&
         createHash("sha256")
           .update(decodeURIComponent(value.join("=")))
           .digest("hex") === rule.sessionDigest
@@ -112,6 +116,20 @@ const server = createServer(async (incoming, response) => {
         rule.path === reportPath &&
         typeof rule.sessionDigest === "string" &&
         /^[a-f0-9]{64}$/.test(rule.sessionDigest);
+      const commissionRequest =
+        /^\/api\/v1\/staff\/deals(?:\/by-lead\/[\da-f-]+|\/[\da-f-]+(?:\/(?:receipts|payouts|void|replacement|entries\/[\da-f-]+\/void))?)?$/.test(
+          rule.path,
+        ) &&
+        typeof rule.sessionDigest === "string" &&
+        /^[a-f0-9]{64}$/.test(rule.sessionDigest);
+      const portalRead =
+        rule.method === "GET" &&
+        (rule.path === "/api/v1/client/saved-properties/state" ||
+          /^\/api\/v1\/staff\/leads\/[\da-f-]+\/client-portal$/i.test(
+            rule.path,
+          )) &&
+        typeof rule.sessionDigest === "string" &&
+        /^[a-f0-9]{64}$/.test(rule.sessionDigest);
 
       if (
         !["GET", "POST", "PATCH", "DELETE"].includes(rule.method) ||
@@ -122,7 +140,9 @@ const server = createServer(async (incoming, response) => {
           (rule.method === "GET" && rule.path === "/api/v1/properties") ||
           publicAgencyRead ||
           reportRead ||
+          commissionRequest ||
           auditRead ||
+          portalRead ||
           (rule.method === "GET" &&
             rule.path === "/api/v1/staff/dashboard" &&
             typeof rule.sessionDigest === "string" &&
@@ -205,7 +225,12 @@ const server = createServer(async (incoming, response) => {
             rule.query === null ||
             !Object.values(rule.query).every(
               (value) => typeof value === "string",
-            )))
+            ))) ||
+        (rule.loseResponse !== undefined &&
+          (rule.loseResponse !== true ||
+            !commissionRequest ||
+            !["POST", "PATCH"].includes(rule.method) ||
+            rule.status !== undefined))
       ) {
         json(response, 400, {
           error:
@@ -258,6 +283,7 @@ const server = createServer(async (incoming, response) => {
 
     let featuredCount;
     let agentCount;
+    let loseResponse = false;
     for (const rule of rules.values()) {
       if (!matches(rule, incoming, url, body)) continue;
 
@@ -288,6 +314,7 @@ const server = createServer(async (incoming, response) => {
 
       featuredCount = rule.featuredCount;
       agentCount = rule.agentCount;
+      loseResponse = rule.loseResponse === true;
       break;
     }
 
@@ -298,6 +325,24 @@ const server = createServer(async (incoming, response) => {
         headers: { ...incoming.headers, host: `127.0.0.1:${backendPort}` },
       },
       (result) => {
+        if (
+          loseResponse &&
+          result.statusCode >= 200 &&
+          result.statusCode < 300
+        ) {
+          // Consume the committed write's receipt, then simulate a lost upstream result.
+          result.resume();
+          result.on("end", () => {
+            json(response, 503, {
+              error: {
+                code: "UNCONFIRMED",
+                message: "Fixture response lost after commit",
+                requestId: "e2e-commission-response-loss",
+              },
+            });
+          });
+          return;
+        }
         if (
           (featuredCount !== undefined || agentCount !== undefined) &&
           result.statusCode === 200
