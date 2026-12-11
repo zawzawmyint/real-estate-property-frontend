@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { WorkspaceNavigation } from "@/components/layout/workspace-navigation";
 import { Icon } from "@/components/ui/icon";
 import type { ReactNode } from "react";
@@ -15,6 +16,7 @@ export function WorkspaceSidebar({
   agent?: boolean;
   account: ReactNode;
 }) {
+  const t = useTranslations("common");
   return (
     <div
       className={cn(
@@ -23,7 +25,7 @@ export function WorkspaceSidebar({
       )}
     >
       <div className="flex-1">
-        <p className="sr-only">Workspace</p>
+        <p className="sr-only">{t("workspace")}</p>
         <WorkspaceNavigation
           showLabels={!compact}
           auditAccess={auditAccess}
@@ -38,15 +40,15 @@ export function WorkspaceSidebar({
       >
         <Link
           href="/"
-          aria-label="View website"
-          title="View website"
+          aria-label={t("viewWebsite")}
+          title={t("viewWebsite")}
           className={cn(
             "flex min-h-11 items-center rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-primary",
             compact ? "size-11 justify-center" : "gap-3 px-4",
           )}
         >
           <Icon name="external" />
-          {!compact && <span>View website</span>}
+          {!compact && <span>{t("viewWebsite")}</span>}
         </Link>
         <div className="min-w-0">{account}</div>
       </div>

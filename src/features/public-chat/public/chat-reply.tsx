@@ -1,9 +1,8 @@
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import {
-  formatBedrooms,
-  formatPrice,
-} from "@/features/properties/data/filters";
+import { formatPrice } from "@/features/properties/data/filters";
+import { propertyContent } from "@/features/properties/shared/property-content";
 import type { PublicChatReply } from "../data/schema";
 
 const linkClass =
@@ -38,7 +37,10 @@ function ReplyText({
   }, [animate, wordCount]);
 
   return (
-    <p className="relative whitespace-pre-line [overflow-wrap:anywhere]">
+    <p
+      dir="auto"
+      className="relative whitespace-pre-line [overflow-wrap:anywhere]"
+    >
       <span className={revealing ? "motion-safe:opacity-0" : undefined}>
         {message}
       </span>
@@ -63,11 +65,15 @@ export function ChatReply({
   animate: boolean;
   onNavigate: () => void;
 }) {
+  const t = useTranslations("public.chatReply");
+  const p = useTranslations("public.property");
+  const locale = useLocale();
   return (
     <div className="grid gap-2">
+      <p className="text-xs text-muted-foreground">{t("original")}</p>
       <ReplyText message={reply.message} animate={animate} />
       {reply.sources.length > 0 && (
-        <ul aria-label="Sources" className="text-xs text-muted-foreground">
+        <ul aria-label={t("sources")} className="text-xs text-muted-foreground">
           {reply.sources.map((source) => (
             <li key={source.id}>
               <Link
@@ -75,35 +81,41 @@ export function ChatReply({
                 onNavigate={onNavigate}
                 className={linkClass}
               >
-                Source · {source.title}
+                {t("source")} · <bdi>{source.title}</bdi>
               </Link>
             </li>
           ))}
         </ul>
       )}
       {reply.properties.length > 0 && (
-        <ul
-          aria-label="Matching properties"
-          className="grid gap-2 @lg:grid-cols-2"
-        >
+        <ul aria-label={t("matches")} className="grid gap-2 @lg:grid-cols-2">
           {reply.properties.map((property) => {
+            const title = propertyContent(
+              property.title,
+              property.titleAr,
+              locale,
+            );
             const href = `/properties/${property.id}`;
-            const purpose = property.purpose === "rent" ? "Rental" : "For sale";
+            const purpose = property.purpose === "rent" ? t("rent") : t("sale");
             return (
               <li
                 key={property.id}
                 className="grid gap-1 rounded-xl border border-border bg-card px-3 py-2.5"
               >
                 <p className="text-[0.6875rem] tracking-wider text-muted-foreground uppercase">
-                  {property.isDemo ? "Demo · " : ""}
-                  {purpose} · {property.community}
+                  {property.isDemo ? t("demo") : ""}
+                  {purpose} · <bdi>{property.community}</bdi>
                 </p>
-                <p className="font-semibold [overflow-wrap:anywhere]">
-                  {property.title}
+                <p
+                  lang={title.lang}
+                  dir={title.dir}
+                  className="font-semibold [overflow-wrap:anywhere]"
+                >
+                  {title.text}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {formatBedrooms(property.bedrooms)} ·{" "}
-                  {formatPrice(property.priceFils, property.purpose)}
+                  {p("beds", { count: property.bedrooms })} ·{" "}
+                  {formatPrice(property.priceFils, property.purpose, locale)}
                 </p>
                 <div className="flex flex-wrap gap-x-3 text-xs">
                   <Link
@@ -111,14 +123,14 @@ export function ChatReply({
                     onNavigate={onNavigate}
                     className={linkClass}
                   >
-                    View property
+                    {t("view")}
                   </Link>
                   <Link
                     href={`${href}#inquiry-heading`}
                     onNavigate={onNavigate}
                     className={linkClass}
                   >
-                    Request a viewing
+                    {t("viewing")}
                   </Link>
                 </div>
               </li>
@@ -135,13 +147,14 @@ export function ChatReply({
 }
 
 export function ChatFallbackLinks({ onNavigate }: { onNavigate: () => void }) {
+  const t = useTranslations("public.chatReply");
   return (
     <div className="flex flex-wrap gap-x-3 text-xs">
       <Link href="/properties" onNavigate={onNavigate} className={linkClass}>
-        Browse listings
+        {t("browse")}
       </Link>
       <Link href="/contact" onNavigate={onNavigate} className={linkClass}>
-        Contact Avenor
+        {t("contact")}
       </Link>
     </div>
   );

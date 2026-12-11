@@ -527,6 +527,7 @@ export interface components {
       /** @description True for explicitly seeded illustrative demo inventory. */
       isDemo: boolean;
       title: string;
+      titleAr: string | null;
       /** @enum {string} */
       purpose: "sale" | "rent";
       /** @enum {string} */

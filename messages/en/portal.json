@@ -1,0 +1,172 @@
+{
+  "auth": {
+    "register": "Create account",
+    "login": "Sign in",
+    "verify-email": "Resend verification email",
+    "forgot-password": "Send reset email",
+    "reset-password": "Reset password",
+    "registered": "Check your inbox for a verification link before signing in.",
+    "verificationSent": "If this address needs verification, a new link will be sent.",
+    "resetSent": "If an account uses this address, a password reset link will be sent.",
+    "resetDone": "Your password has been reset. Sign in with your new password.",
+    "rateLimit": "Too many attempts. Please wait before trying again.",
+    "unverified": "Verify your email before signing in.",
+    "invalidCredentials": "Check your email and password and try again.",
+    "expiredReset": "This reset link may have expired. Request a new email below.",
+    "failed": "We couldn’t complete your request. Please try again.",
+    "network": "We couldn’t confirm your request. Check your connection and try again.",
+    "noReset": "Open the link in your password reset email, or request a new one below.",
+    "name": "Full name",
+    "email": "Email address",
+    "newPassword": "New password",
+    "password": "Password",
+    "minPassword": "Use at least 12 characters.",
+    "maxPassword": "Use at most 128 characters.",
+    "enterPassword": "Enter your password.",
+    "enterName": "Enter your name.",
+    "validEmail": "Enter a valid email address.",
+    "wait": "Please wait…",
+    "create": "Create an account",
+    "forgot": "Forgot password?",
+    "newReset": "Request a new reset link"
+  },
+  "security": {
+    "opening": "Opening your link…",
+    "invalidVerify": "This verification link has expired or is invalid. Request a new email below.",
+    "uncertainInvitation": "We couldn’t confirm the connection. Check My viewings or contact your agent before reopening this invitation.",
+    "invalidInvitation": "This invitation can’t be used with this account. Contact your agent for a new invitation.",
+    "networkInvitation": "We couldn’t confirm the connection. Contact your agent before reopening this invitation.",
+    "networkVerification": "We couldn’t confirm verification. Try signing in or request a new email.",
+    "connected": "Your account is connected.",
+    "verified": "Your email address is verified.",
+    "viewings": "My viewings",
+    "signIn": "Sign in",
+    "inviteInstructions": "Sign in with the email address your agent invited. Then reopen the link in your invitation email to confirm the connection.",
+    "create": "Create an account",
+    "verifyQuestion": "Confirm that this email address belongs to you.",
+    "wait": "Please wait…",
+    "confirm": "Confirm connection",
+    "verify": "Verify email",
+    "openOriginal": "Open the original invitation from your agent to continue.",
+    "connectQuestion": "Connect <email>{address}</email> to the viewings your agent arranged?"
+  },
+  "login": {
+    "title": "Client sign in",
+    "description": "Access your saved properties and viewings."
+  },
+  "register": {
+    "title": "Create an account",
+    "description": "Save homes and see the viewings your agent arranges."
+  },
+  "forgot": {
+    "title": "Forgot password?",
+    "description": "Enter your email address to request a reset link."
+  },
+  "invitation": {
+    "title": "Connect your account"
+  },
+  "saved": {
+    "title": "Saved properties",
+    "loading": "Loading saved properties…"
+  },
+  "viewings": {
+    "title": "My viewings",
+    "description": "All appointment times are shown in Dubai time.",
+    "loading": "Loading viewings…",
+    "period": "Viewing period",
+    "upcoming": "Upcoming",
+    "history": "History"
+  },
+  "reset": {
+    "title": "Reset your password"
+  },
+  "verify": {
+    "title": "Verify your email"
+  },
+  "unavailable": {
+    "title": "Account unavailable",
+    "description": "We couldn’t load your account. Please try again.",
+    "retry": "Try again"
+  },
+  "layout": {
+    "title": "Client portal unavailable",
+    "description": "Please refresh to try again."
+  },
+  "navigation": {
+    "account": "Client account",
+    "saved": "Saved properties",
+    "viewings": "My viewings",
+    "savedShort": "Saved",
+    "viewingsShort": "Viewings",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutFailed": "We couldn’t confirm sign out. Refresh and try again.",
+    "refreshing": "Refreshing…",
+    "refresh": "Refresh"
+  },
+  "results": {
+    "failed": "We couldn’t load this list.",
+    "max": "You have reached the limit of 200 saved properties. Remove one to save another.",
+    "saved": "Saved properties",
+    "unavailable": "Unavailable property",
+    "notListed": "This home is no longer listed.",
+    "emptySaved": "No saved properties yet",
+    "saveInstructions": "Save a home while you browse to find it here.",
+    "browse": "Browse properties",
+    "emptyUpcoming": "No upcoming viewings",
+    "emptyHistory": "No viewing history",
+    "upcomingHelp": "Viewings arranged by your agent will appear here once your account is connected.",
+    "historyHelp": "Past, completed and cancelled appointments appear here.",
+    "scheduled": "Scheduled",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "confirmed": "Confirmed",
+    "no_show": "No show"
+  },
+  "save": {
+    "readFailed": "We couldn’t check this saved property.",
+    "savedState": "This property is saved.",
+    "unsavedState": "This property is not saved.",
+    "saved": "Property saved.",
+    "removed": "Property removed.",
+    "accountChanged": "Your account changed. Refresh before updating saved properties.",
+    "expired": "Your session expired.",
+    "limit": "You have 200 saved properties. Remove one to save another.",
+    "failed": "We couldn’t update this property. Refresh and try again.",
+    "signIn": "Sign in again",
+    "refresh": "Refresh saved status",
+    "checking": "Checking…",
+    "check": "Check saved status",
+    "remove": "Remove from saved",
+    "save": "Save property"
+  },
+  "connection": {
+    "sent": "Invitation submitted for delivery.",
+    "revoked": "Invitation revoked.",
+    "unlinked": "Client account unlinked.",
+    "changed": "The lead changed. Reload the lead before sending another invitation.",
+    "limited": "Too many invitations were requested. Wait before sending another.",
+    "uncertain": "We couldn’t confirm the change. Check the latest connection status below.",
+    "failed": "The change could not be completed. Check the current status and your access.",
+    "network": "We couldn’t confirm the change. Check the latest connection status before trying again.",
+    "title": "Client portal",
+    "checking": "Checking connection…",
+    "unavailable": "Connection status is unavailable.",
+    "check": "Check status",
+    "connected": "Client account connected.",
+    "unlinkQuestion": "Unlink this account? The client will lose access to this lead’s viewings.",
+    "confirmUnlink": "Confirm unlink",
+    "cancel": "Cancel",
+    "unlink": "Unlink account",
+    "pending": "Invitation pending",
+    "expired": "Invitation expired or outdated",
+    "send": "Send a connection invitation to <email>{address}</email>.",
+    "emailNeeded": "An email address is required.",
+    "addEmail": "Add client email",
+    "resend": "Resend invitation",
+    "invite": "Invite to client portal",
+    "revoke": "Revoke invitation",
+    "reload": "Reload lead",
+    "expires": "Expires"
+  }
+}

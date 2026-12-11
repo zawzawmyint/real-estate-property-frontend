@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { useStaffAccount } from "@/features/auth/staff-account";
 import { canReadAudit } from "@/lib/auth/roles";
@@ -22,11 +23,12 @@ export function WorkspaceShell({
   compactAccount: ReactNode;
   toolbar: ReactNode;
 }) {
+  const t = useTranslations("common");
   const [expanded, setExpanded] = useState(false);
   const ready = useClientReady();
   const { identity } = useStaffAccount();
   const auditAccess = canReadAudit(identity?.role);
-  const label = expanded ? "Collapse sidebar" : "Expand sidebar";
+  const label = expanded ? t("collapse") : t("expand");
 
   return (
     <div
@@ -75,7 +77,7 @@ export function WorkspaceShell({
       <div className="flex min-w-0 flex-col">
         <div
           role="region"
-          aria-label="Workspace controls"
+          aria-label={t("workspaceControls")}
           className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4 sm:px-6 lg:px-8"
         >
           <div className="lg:hidden">
@@ -86,7 +88,7 @@ export function WorkspaceShell({
             />
           </div>
           <span className="hidden text-sm font-medium text-muted-foreground lg:inline">
-            Workspace
+            {t("workspace")}
           </span>
           <div className="flex items-center gap-2">{toolbar}</div>
         </div>

@@ -15,24 +15,26 @@ export async function createProperty(input: CreateProperty) {
   return runPropertyMutation(
     (headers) =>
       mutations.createProperty(createPropertySchema.parse(input), headers),
-    { create: true },
+    { uncertainOnFailure: true },
   );
 }
 
 export async function updateProperty(id: string, input: PatchProperty) {
-  return runPropertyMutation((headers) =>
-    mutations.updateProperty(
-      propertyIdSchema.parse(id),
-      patchPropertySchema.parse(input),
-      headers,
-    ),
+  return runPropertyMutation(
+    (headers) =>
+      mutations.updateProperty(
+        propertyIdSchema.parse(id),
+        patchPropertySchema.parse(input),
+        headers,
+      ),
+    { uncertainOnFailure: true },
   );
 }
 
 export async function deleteProperty(id: string) {
   return runPropertyMutation(
     (headers) => mutations.deleteProperty(propertyIdSchema.parse(id), headers),
-    { adminOnly: true },
+    { adminOnly: true, uncertainOnFailure: true },
   );
 }
 

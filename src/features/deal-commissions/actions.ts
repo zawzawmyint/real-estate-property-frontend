@@ -26,10 +26,17 @@ function actionError(
   message: string,
   status: number,
   uncertain = false,
+  requestId?: string,
 ): DealResult {
   return {
     ok: false,
-    error: { code, message, status, ...(uncertain ? { uncertain } : {}) },
+    error: {
+      code,
+      message,
+      status,
+      ...(uncertain ? { uncertain } : {}),
+      ...(requestId ? { requestId } : {}),
+    },
   };
 }
 
@@ -130,6 +137,7 @@ export async function mutateCommission(
         error.message,
         error.status,
         dispatched && (error.status === 0 || error.status >= 500),
+        error.requestId,
       );
     return actionError(
       "SERVICE_UNAVAILABLE",

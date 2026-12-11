@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   Pagination,
   PaginationContent,
@@ -21,6 +22,7 @@ export function PropertyPagination({
   total: number;
 }) {
   const pages = Math.min(10000, Math.ceil(total / pageSize));
+  const t = useTranslations("public.propertyPagination");
 
   if (pages < 2) return null;
 
@@ -36,7 +38,7 @@ export function PropertyPagination({
   ].sort((a, b) => a - b);
 
   return (
-    <Pagination aria-label="Property result pages" className="mt-12">
+    <Pagination aria-label={t("label")} className="mt-12">
       <PaginationContent className="flex-wrap justify-center gap-1">
         {page > 1 && page <= pages + 1 && (
           <PaginationItem>
@@ -51,7 +53,7 @@ export function PropertyPagination({
             <PaginationLink
               href={href(number)}
               isActive={number === page}
-              aria-label={`Page ${number}`}
+              aria-label={t("page", { number })}
             >
               {number}
             </PaginationLink>

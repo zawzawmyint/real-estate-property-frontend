@@ -1,5 +1,10 @@
+import { normalizeNumericInput } from "@/i18n/numbers";
 import { z } from "zod";
-import { type CreateProperty, type StaffProperty } from "./types";
+import {
+  type CreateProperty,
+  type PatchProperty,
+  type StaffProperty,
+} from "./types";
 
 export const propertyPurposes = ["sale", "rent"] as const;
 export const propertyTypes = [
@@ -16,7 +21,7 @@ function decimalHundredths(
   maximum: number,
   label: string,
 ): number {
-  const text = value.trim();
+  const text = normalizeNumericInput(value.trim());
 
   if (!/^\d+(?:\.\d{1,2})?$/.test(text))
     throw new Error(
@@ -37,7 +42,7 @@ export function parseAedToFils(value: string): number {
 }
 
 export function parseAedFilterToFils(value: string): number {
-  if (/^0+(?:\.0{1,2})?$/.test(value.trim())) return 0;
+  if (/^0+(?:\.0{1,2})?$/.test(normalizeNumericInput(value.trim()))) return 0;
 
   return parseAedToFils(value);
 }
@@ -74,6 +79,7 @@ const numeric = (label: string, parser: (value: string) => unknown) =>
     });
 
 function rooms(value: string): number {
+  value = normalizeNumericInput(value);
   if (!/^\d+$/.test(value) || Number(value) > 20)
     throw new Error("Enter a whole number from 0 to 20.");
 
@@ -82,6 +88,8 @@ function rooms(value: string): number {
 
 export const propertyFormSchema = z.object({
   title: z.string().trim().min(1, "Enter a title.").max(160),
+  titleAr: optionalText(160),
+  descriptionAr: optionalText(10_000),
   purpose: z.enum(propertyPurposes),
   type: z.union([z.enum(propertyTypes), z.literal("")]).default(""),
   description: optionalText(10000),
@@ -106,6 +114,8 @@ export type PropertyFormValues = z.output<typeof propertyFormSchema>;
 export function toPropertyInput(values: PropertyFormValues): CreateProperty {
   return {
     title: values.title,
+    titleAr: values.titleAr || null,
+    descriptionAr: values.descriptionAr || null,
     purpose: values.purpose,
     type: values.type || null,
     description: values.description || null,
@@ -121,11 +131,28 @@ export function toPropertyInput(values: PropertyFormValues): CreateProperty {
   };
 }
 
+export function toPropertyPatch(
+  values: PropertyFormValues,
+  baseline: Pick<Partial<PropertyFormValues>, "titleAr" | "descriptionAr">,
+): PatchProperty {
+  const { titleAr, descriptionAr, ...englishAndFacts } =
+    toPropertyInput(values);
+  return {
+    ...englishAndFacts,
+    ...(titleAr !== (baseline.titleAr || null) ? { titleAr } : {}),
+    ...(descriptionAr !== (baseline.descriptionAr || null)
+      ? { descriptionAr }
+      : {}),
+  };
+}
+
 export function propertyFormDefaults(
   property?: StaffProperty,
 ): PropertyFormValues {
   return {
     title: property?.title ?? "",
+    titleAr: property?.titleAr ?? "",
+    descriptionAr: property?.descriptionAr ?? "",
     purpose: property?.purpose ?? "sale",
     type: property?.type ?? "",
     description: property?.description ?? "",

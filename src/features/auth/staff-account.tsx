@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import {
   createContext,
@@ -10,7 +11,9 @@ import {
   use,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { LocaleSwitcher } from "@/i18n/locale-switcher";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -61,12 +64,14 @@ export function StaffAccountProvider({
   staff: Promise<StaffSession | null>;
   children?: ReactNode;
 }) {
+  const copy = useCrmCopy();
   const router = useRouter();
   const ready = useClientReady();
   const { data, isPending, error, refetch } = authClient.useSession();
   const [pending, setPending] = useState(false);
   const [retryingSession, setRetryingSession] = useState(false);
   const [message, setMessage] = useState("");
+  useLocaleNavigationGuard({ pending });
   const inFlight = useRef(false);
   const sessionCheckInFlight = useRef(false);
 
@@ -86,7 +91,7 @@ export function StaffAccountProvider({
       const result = await authClient.signOut();
 
       if (result.error || result.data?.success !== true) {
-        setMessage("We couldn’t sign you out. Please try again.");
+        setMessage(copy("We couldn’t sign you out. Please try again."));
         return;
       }
 
@@ -96,7 +101,7 @@ export function StaffAccountProvider({
       router.refresh();
     } catch {
       navigating = false;
-      setMessage("We couldn’t sign you out. Please try again.");
+      setMessage(copy("We couldn’t sign you out. Please try again."));
     } finally {
       if (!navigating) {
         inFlight.current = false;
@@ -114,12 +119,14 @@ export function StaffAccountProvider({
     try {
       await refetch();
     } catch {
-      setMessage("Session verification is unavailable. Please try again.");
+      setMessage(
+        copy("Session verification is unavailable. Please try again."),
+      );
     } finally {
       sessionCheckInFlight.current = false;
       setRetryingSession(false);
     }
-  }, [ready, refetch]);
+  }, [ready, refetch, copy]);
 
   return (
     <StaffAccountContext.Provider
@@ -139,9 +146,9 @@ export function StaffAccountProvider({
       {children}
       <span role="status" className="sr-only">
         {pending
-          ? "Signing out…"
+          ? copy("Signing out…")
           : isPending || retryingSession
-            ? "Checking session…"
+            ? copy("Checking session…")
             : ""}
       </span>
     </StaffAccountContext.Provider>
@@ -149,6 +156,7 @@ export function StaffAccountProvider({
 }
 
 export function StaffAccount({ compact = false }: { compact?: boolean }) {
+  const copy = useCrmCopy();
   const account = useStaffAccount();
   // This streamed boundary can hydrate after its provider has become ready.
   const hydrated = useClientReady();
@@ -191,11 +199,11 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
           <Button
             type="button"
             variant="ghost"
-            aria-label="Staff account"
+            aria-label={copy("Staff account")}
             title={
               compact
-                ? `${identity.name} · ${roleLabels[identity.role]}`
-                : "Staff account"
+                ? `${identity.name} · ${copy(roleLabels[identity.role])}`
+                : copy("Staff account")
             }
             className={
               compact
@@ -221,7 +229,7 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
                 {identity.name}
               </span>
               <span className="block text-xs leading-5 text-muted-foreground">
-                {roleLabels[identity.role]}
+                {copy(roleLabels[identity.role])}
               </span>
             </span>
             <Icon
@@ -232,12 +240,12 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
         )}
       </PopoverTrigger>
       <PopoverContent
-        side="right"
+        side={copy.locale === "ar" ? "left" : "right"}
         align="end"
         sideOffset={12}
-        aria-label="Staff account menu"
+        aria-label={copy("Staff account menu")}
       >
-        <section aria-label="Staff account" className="min-w-0">
+        <section aria-label={copy("Staff account")} className="min-w-0">
           <div className="flex min-w-0 items-center gap-3 border-b border-border p-4">
             <span
               aria-hidden="true"
@@ -250,17 +258,20 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
                 {identity.name}
               </p>
               <p className="text-xs leading-5 text-muted-foreground">
-                {roleLabels[identity.role]}
+                {copy(roleLabels[identity.role])}
               </p>
             </div>
+          </div>
+          <div className="border-b border-border p-2">
+            <LocaleSwitcher presentation="menu" />
           </div>
           <div className="p-2">
             <Button
               type="button"
               variant="ghost"
               className="min-h-11 w-full justify-start gap-3 px-3 text-primary hover:bg-primary/5"
-              aria-label={pending ? "Signing out…" : "Sign out"}
-              title={pending ? "Signing out…" : "Sign out"}
+              aria-label={pending ? copy("Signing out…") : copy("Sign out")}
+              title={pending ? copy("Signing out…") : copy("Sign out")}
               onClick={signOut}
               disabled={!ready || pending}
               aria-busy={pending}
@@ -270,13 +281,13 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
               ) : (
                 <Icon name="logout" />
               )}
-              {pending ? "Signing out…" : "Sign out"}
+              {pending ? copy("Signing out…") : copy("Sign out")}
             </Button>
           </div>
           {sessionError && (
             <Alert variant="destructive" className="m-2 w-auto">
               <AlertDescription>
-                <p>Session verification is unavailable.</p>
+                <p>{copy("Session verification is unavailable.")}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -284,13 +295,13 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
                   className="mt-2 max-w-full gap-2 whitespace-normal text-start"
                   aria-label={
                     checkingSession
-                      ? "Checking session…"
-                      : "Retry session check"
+                      ? copy("Checking session…")
+                      : copy("Retry session check")
                   }
                   title={
                     checkingSession
-                      ? "Checking session…"
-                      : "Retry session check"
+                      ? copy("Checking session…")
+                      : copy("Retry session check")
                   }
                   disabled={!ready || checkingSession}
                   aria-busy={checkingSession}
@@ -302,8 +313,8 @@ export function StaffAccount({ compact = false }: { compact?: boolean }) {
                     <Icon name="retry" />
                   )}
                   {checkingSession
-                    ? "Checking session…"
-                    : "Retry session check"}
+                    ? copy("Checking session…")
+                    : copy("Retry session check")}
                 </Button>
               </AlertDescription>
             </Alert>

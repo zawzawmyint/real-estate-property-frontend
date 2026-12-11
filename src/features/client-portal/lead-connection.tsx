@@ -1,6 +1,8 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { use, useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { LeadSection } from "@/features/leads/crm/lead-form-fields";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,6 +37,8 @@ function ConnectionPanel({
   serverVersion,
 }: ConnectionProps & { initial: LinkStatus | null; source: StatusRead }) {
   const ready = useClientReady();
+  const t = useTranslations("portal.connection");
+  const locale = useLocale();
   const guard = useRef(false);
   const [local, setLocal] = useState<{
     source: StatusRead;
@@ -50,6 +54,8 @@ function ConnectionPanel({
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [needsReload, setNeedsReload] = useState(false);
+  const [unresolved, setUnresolved] = useState(false);
+  useLocaleNavigationGuard({ pending, uncertain: unresolved });
   useEffect(() => {
     if (version === serverVersion) return;
     let active = true;
@@ -64,47 +70,41 @@ function ConnectionPanel({
     };
   }, [id, source, version, serverVersion]);
   function act(operation?: StaffOperation) {
-    if (!ready || guard.current) return;
+    if (!ready || guard.current || (unresolved && operation)) return;
     guard.current = true;
     startTransition(async () => {
       setMessage("");
+      let uncertainWrite = unresolved;
       try {
         if (operation) {
+          uncertainWrite = true;
           const result = await changeLeadConnection(id, operation);
+          uncertainWrite = !result.ok && Boolean(result.uncertain);
           if (result.ok) {
             setMessage(
               operation.kind === "invite"
-                ? "Invitation submitted for delivery."
+                ? t("sent")
                 : operation.kind === "revoke"
-                  ? "Invitation revoked."
-                  : "Client account unlinked.",
+                  ? t("revoked")
+                  : t("unlinked"),
             );
           } else if (result.code === "LEAD_CHANGED") {
             setNeedsReload(true);
-            setMessage(
-              "The lead changed. Reload the lead before sending another invitation.",
-            );
+            setMessage(t("changed"));
           } else if (result.code === "RATE_LIMITED") {
-            setMessage(
-              "Too many invitations were requested. Wait before sending another.",
-            );
+            setMessage(t("limited"));
           } else {
-            setMessage(
-              result.uncertain
-                ? "We couldn’t confirm the change. Check the latest connection status below."
-                : "The change could not be completed. Check the current status and your access.",
-            );
+            setMessage(result.uncertain ? t("uncertain") : t("failed"));
           }
         }
-        setLocal({ source, value: await readLeadConnection(id) });
+        const value = await readLeadConnection(id);
+        setLocal({ source, value });
+        setUnresolved(uncertainWrite && value === null);
       } catch {
-        setMessage(
-          "We couldn’t confirm the change. Check the latest connection status before trying again.",
-        );
-        setLocal({
-          source,
-          value: await readLeadConnection(id).catch(() => null),
-        });
+        setMessage(t("network"));
+        const value = await readLeadConnection(id).catch(() => null);
+        setLocal({ source, value });
+        setUnresolved(uncertainWrite && value === null);
       } finally {
         setConfirm(false);
         guard.current = false;
@@ -113,43 +113,40 @@ function ConnectionPanel({
   }
   const disabled = !ready || pending;
   return (
-    <LeadSection title="Client portal">
-      {state === undefined ? (
+    <LeadSection title={t("title")}>
+      {state === undefined && !unresolved ? (
         <p role="status" className="text-sm">
-          Checking connection…
+          {t("checking")}
         </p>
-      ) : state === null ? (
+      ) : !state || unresolved ? (
         <Alert>
           <AlertDescription>
-            Connection status is unavailable.{" "}
+            {t("unavailable")}{" "}
             <Button variant="outline" disabled={disabled} onClick={() => act()}>
-              Check status
+              {t("check")}
             </Button>
           </AlertDescription>
         </Alert>
       ) : state.linked ? (
         <div className="space-y-3">
-          <p className="text-sm">Client account connected.</p>
+          <p className="text-sm">{t("connected")}</p>
           {manager &&
             (confirm ? (
               <div className="space-y-2">
-                <p className="text-sm">
-                  Unlink this account? The client will lose access to this
-                  lead’s viewings.
-                </p>
+                <p className="text-sm">{t("unlinkQuestion")}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     disabled={disabled}
                     onClick={() => act({ kind: "unlink" })}
                   >
-                    Confirm unlink
+                    {t("confirmUnlink")}
                   </Button>
                   <Button
                     variant="outline"
                     disabled={disabled}
                     onClick={() => setConfirm(false)}
                   >
-                    Cancel
+                    {t("cancel")}
                   </Button>
                 </div>
               </div>
@@ -159,7 +156,7 @@ function ConnectionPanel({
                 disabled={disabled}
                 onClick={() => setConfirm(true)}
               >
-                Unlink account
+                {t("unlink")}
               </Button>
             ))}
         </div>
@@ -167,11 +164,11 @@ function ConnectionPanel({
         <div className="space-y-3 text-sm">
           {state.pendingInvitation && (
             <p>
-              {state.pendingInvitation.valid
-                ? "Invitation pending"
-                : "Invitation expired or outdated"}{" "}
-              · Expires{" "}
-              {new Intl.DateTimeFormat("en-GB", {
+              {state.pendingInvitation.valid ? t("pending") : t("expired")} ·
+              {t("expires")}{" "}
+              {new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", {
+                calendar: "gregory",
+                numberingSystem: "latn",
                 dateStyle: "medium",
                 timeZone: "Asia/Dubai",
               }).format(new Date(state.pendingInvitation.expiresAt))}
@@ -179,16 +176,19 @@ function ConnectionPanel({
           )}
           {email ? (
             <p className="break-words">
-              Send a connection invitation to {email}.
+              {t.rich("send", {
+                address: email,
+                email: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+              })}
             </p>
           ) : (
             <p>
-              An email address is required.{" "}
+              {t("emailNeeded")}{" "}
               <Link
                 className="font-medium text-primary underline"
                 href={"/crm/leads/" + id + "/edit"}
               >
-                Add client email
+                {t("addEmail")}
               </Link>
             </p>
           )}
@@ -200,9 +200,7 @@ function ConnectionPanel({
                   act({ kind: "invite", expectedVersion: version })
                 }
               >
-                {state.pendingInvitation
-                  ? "Resend invitation"
-                  : "Invite to client portal"}
+                {state.pendingInvitation ? t("resend") : t("invite")}
               </Button>
             )}
             {state.pendingInvitation && (
@@ -216,7 +214,7 @@ function ConnectionPanel({
                   })
                 }
               >
-                Revoke invitation
+                {t("revoke")}
               </Button>
             )}
           </div>
@@ -228,11 +226,11 @@ function ConnectionPanel({
           disabled={disabled}
           onClick={() => window.location.reload()}
         >
-          Reload lead
+          {t("reload")}
         </Button>
       )}
       <p role="status" className="text-sm text-muted-foreground">
-        {pending ? "Checking connection…" : message}
+        {pending ? t("checking") : message}
       </p>
     </LeadSection>
   );

@@ -9,4 +9,6 @@ Original TrueType assets from the official [Google Fonts repository](https://git
 
 Each family is distributed under the SIL Open Font License 1.1. Unmodified copies are included as [Poppins-OFL.txt](Poppins-OFL.txt) and [Lora-OFL.txt](Lora-OFL.txt), from the same family directories and commit. No font outlines or metadata were modified.
 
-`src/app/layout.tsx` loads these assets with `next/font/local` and exports CSS variables. `src/styles/tokens.css` maps Poppins to `font-sans` and Lora to `font-display`. Browser font requests stay on the application's own origin; builds need no Google Fonts request.
+[Noto Sans Arabic](https://github.com/google/fonts/tree/e7db6ca603fd4862010383ff17ffd6cc4ffac1c0/ofl/notosansarabic) is self-hosted with its [SIL Open Font License](NotoSansArabic-OFL.txt) from the same pinned revision.
+
+`src/app/[locale]/layout.tsx` loads these assets with `next/font/local` and exports CSS variables. `src/styles/tokens.css` maps Poppins to `font-sans` and Lora to `font-display`. Browser font requests stay on the application's own origin; builds need no Google Fonts request.

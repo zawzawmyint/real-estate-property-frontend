@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { commissionErrorMessage } from "@/features/deal-commissions/error-message";
 import { parseCommissionFilters } from "@/features/deal-commissions/filters";
 import {
   moneyFils,
@@ -6,6 +7,8 @@ import {
   formatAed,
   splitCommission,
   commissionDate,
+  formatCommissionDate,
+  formatShare,
 } from "@/features/deal-commissions/input";
 
 it("parses AED and percent without floating-point or loose coercion", () => {
@@ -60,4 +63,33 @@ it("accepts real closing date filters in the future", () => {
   ).toMatchObject({
     closedTo: "9999-12-31",
   });
+});
+
+it("normalizes Arabic-Indic and Persian digits without accepting grouped input", () => {
+  expect(moneyFils("٢٠٠٠٠٫٠١")).toBe(2000001);
+  expect(shareBps("۵۰٫۲۵")).toBe(5025);
+  expect(moneyFils("٢٠٬٠٠٠")).toBeNull();
+  expect(moneyFils("٠٫٠٠١")).toBeNull();
+});
+
+it("formats Arabic commissions with exact Latin digits and the Dubai Gregorian date", () => {
+  expect(formatAed("900719925474099312345", "ar")).toContain(
+    "9,007,199,254,740,993,123.45",
+  );
+  expect(formatShare(5025, "ar")).toContain("50.25");
+  expect(formatCommissionDate("2026-12-07T20:00:00Z", "ar", true)).toContain(
+    "8",
+  );
+});
+
+it("selects commission feedback by code and never uses response prose", () => {
+  const copy = Object.assign((source: string) => `translated: ${source}`, {
+    locale: "ar" as const,
+  });
+  expect(
+    commissionErrorMessage(copy, { code: "CONFLICT", message: "unknown" }),
+  ).toBe("translated: The record changed. Refresh and try again.");
+  expect(
+    commissionErrorMessage(copy, { code: "API_ERROR", message: "unknown" }),
+  ).toBe("translated: The commission request could not be completed.");
 });

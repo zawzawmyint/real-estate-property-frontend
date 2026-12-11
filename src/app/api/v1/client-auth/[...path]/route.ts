@@ -35,7 +35,7 @@ async function boundedBody(request: NextRequest) {
       }
       chunks.push(value);
     }
-    return Buffer.concat(chunks);
+    return size ? Buffer.concat(chunks) : undefined;
   } finally {
     reader.releaseLock();
   }

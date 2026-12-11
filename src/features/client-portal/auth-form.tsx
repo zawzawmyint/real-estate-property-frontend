@@ -1,6 +1,8 @@
 "use client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,42 +14,36 @@ import { portalAuth } from "./native-client";
 import { accountHome, authSchema, type AuthMode } from "./input";
 import { rememberRegistrationReturn } from "./registration-return";
 
-const labels = {
-  register: "Create account",
-  login: "Sign in",
-  "verify-email": "Resend verification email",
-  "forgot-password": "Send reset email",
-  "reset-password": "Reset password",
-};
-const notices = {
-  register: "Check your inbox for a verification link before signing in.",
-  "verify-email":
-    "If this address needs verification, a new link will be sent.",
-  "forgot-password":
-    "If an account uses this address, a password reset link will be sent.",
-  "reset-password":
-    "Your password has been reset. Sign in with your new password.",
-};
 const textLink =
   "inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4";
 export function AuthForm({
   mode,
   returnTo = accountHome,
   token,
+  onTokenResolved,
 }: {
   mode: AuthMode;
   returnTo?: string;
   token?: string;
+  onTokenResolved?: () => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("portal.auth");
+  const notices = {
+    register: t("registered"),
+    "verify-email": t("verificationSent"),
+    "forgot-password": t("resetSent"),
+    "reset-password": t("resetDone"),
+  };
   const ready = useClientReady();
   const guard = useRef(false);
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const form = useForm({
-    resolver: zodResolver(authSchema(mode)),
+    resolver: zodResolver(authSchema(mode, t)),
     defaultValues: { name: "", email: "", password: "" },
   });
   const hasPassword =
@@ -55,6 +51,12 @@ export function AuthForm({
   const validReset = mode !== "reset-password" || Boolean(token);
   const loginHref = "/portal/login?returnTo=" + encodeURIComponent(returnTo);
   const busy = pending || form.formState.isSubmitting;
+  useLocaleNavigationGuard({
+    dirty: !done && form.formState.isDirty,
+    uncertain,
+    pending: busy,
+    sensitiveToken: Boolean(token) && !done,
+  });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,7 +64,8 @@ export function AuthForm({
     guard.current = true;
     const fields = new FormData(event.currentTarget);
     for (const field of ["name", "email", "password"] as const)
-      if (fields.has(field)) form.setValue(field, String(fields.get(field)));
+      if (fields.has(field))
+        form.setValue(field, String(fields.get(field)), { shouldDirty: true });
     setError("");
     setNotice("");
     try {
@@ -95,21 +98,26 @@ export function AuthForm({
             break;
         }
         if (result.error) {
-          if (result.error.status === 429)
-            setError("Too many attempts. Please wait before trying again.");
+          const unresolved = !result.error.status || result.error.status >= 500;
+          setUncertain(unresolved);
+          if (unresolved) {
+            setError(t("network"));
+            return;
+          }
+          if (result.error.status === 429) setError(t("rateLimit"));
           else if (mode === "login")
             setError(
               result.error.code === "EMAIL_NOT_VERIFIED"
-                ? "Verify your email before signing in."
-                : "Check your email and password and try again.",
+                ? t("unverified")
+                : t("invalidCredentials"),
             );
-          else if (mode === "reset-password")
-            setError(
-              "This reset link may have expired. Request a new email below.",
-            );
-          else setError("We couldn’t complete your request. Please try again.");
+          else if (mode === "reset-password") {
+            setError(t("expiredReset"));
+            onTokenResolved?.();
+          } else setError(t("failed"));
           return;
         }
+        setUncertain(false);
         if (mode === "login") {
           rememberRegistrationReturn();
           startTransition(() => {
@@ -122,23 +130,20 @@ export function AuthForm({
         form.resetField("password");
         setNotice(notices[mode]);
         setDone(mode === "register" || mode === "reset-password");
+        if (mode === "reset-password") onTokenResolved?.();
       })();
     } catch {
-      setError(
-        "We couldn’t confirm your request. Check your connection and try again.",
-      );
+      setUncertain(true);
+      setError(t("network"));
     } finally {
       guard.current = false;
     }
   }
   return (
     <div className="space-y-4">
-      {!validReset && (
+      {!validReset && !done && !error && (
         <Alert variant="destructive">
-          <AlertDescription>
-            Open the link in your password reset email, or request a new one
-            below.
-          </AlertDescription>
+          <AlertDescription>{t("noReset")}</AlertDescription>
         </Alert>
       )}
       {validReset && !done && (
@@ -152,7 +157,7 @@ export function AuthForm({
           {mode === "register" && (
             <TextField
               id="client-name"
-              label="Full name"
+              label={t("name")}
               autoComplete="name"
               maxLength={120}
               error={form.formState.errors.name?.message}
@@ -162,8 +167,9 @@ export function AuthForm({
           {mode !== "reset-password" && (
             <TextField
               id="client-email"
-              label="Email address"
+              label={t("email")}
               type="email"
+              dir="ltr"
               autoComplete="email"
               maxLength={254}
               error={form.formState.errors.email?.message}
@@ -173,15 +179,15 @@ export function AuthForm({
           {hasPassword && (
             <TextField
               id="client-password"
-              label={mode === "reset-password" ? "New password" : "Password"}
+              label={
+                mode === "reset-password" ? t("newPassword") : t("password")
+              }
               type="password"
               autoComplete={
                 mode === "login" ? "current-password" : "new-password"
               }
               maxLength={128}
-              help={
-                mode === "login" ? undefined : "Use at least 12 characters."
-              }
+              help={mode === "login" ? undefined : t("minPassword")}
               error={form.formState.errors.password?.message}
               {...form.register("password")}
             />
@@ -190,8 +196,8 @@ export function AuthForm({
             className="w-full"
             disabled={!ready}
             pending={busy}
-            label={labels[mode]}
-            pendingLabel="Please wait…"
+            label={t(mode)}
+            pendingLabel={t("wait")}
           />
         </form>
       )}
@@ -208,7 +214,7 @@ export function AuthForm({
       <div className="flex flex-wrap gap-x-5 border-t border-border pt-1">
         {mode !== "login" && (
           <Link className={textLink} href={loginHref}>
-            Sign in
+            {t("login")}
           </Link>
         )}
         {mode === "login" && (
@@ -216,17 +222,21 @@ export function AuthForm({
             className={textLink}
             href={"/portal/register?returnTo=" + encodeURIComponent(returnTo)}
           >
-            Create an account
+            {t("create")}
           </Link>
         )}
         {(mode === "login" || mode === "reset-password") && (
           <Link className={textLink} href="/portal/forgot-password">
-            {mode === "login" ? "Forgot password?" : "Request a new reset link"}
+            {mode === "login" ? t("forgot") : t("newReset")}
           </Link>
         )}
         {(mode === "login" || mode === "register") && (
-          <Link className={textLink} href="/portal/verify-email">
-            Resend verification email
+          <Link
+            className={textLink}
+            href="/portal/verify-email"
+            prefetch={false}
+          >
+            {t("verify-email")}
           </Link>
         )}
       </div>

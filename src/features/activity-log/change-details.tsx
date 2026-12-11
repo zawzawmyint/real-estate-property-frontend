@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import { useState, useId } from "react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { auditValue, readable } from "./filters";
 import type { AuditEvent } from "./response";
 
 export function ChangeDetails({ changes }: { changes: AuditEvent["changes"] }) {
+  const copy = useCrmCopy();
   const [open, setOpen] = useState(false);
   const id = useId();
 
@@ -19,7 +21,7 @@ export function ChangeDetails({ changes }: { changes: AuditEvent["changes"] }) {
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        {open ? "Hide changes" : "Show changes"}
+        {open ? copy("Hide changes") : copy("Show changes")}
       </Button>
       <div
         hidden={!open}
@@ -30,15 +32,19 @@ export function ChangeDetails({ changes }: { changes: AuditEvent["changes"] }) {
           <dl className="grid gap-2">
             {changes.map((change) => (
               <div key={change.field}>
-                <dt className="font-semibold">{readable(change.field)}</dt>
+                <dt className="font-semibold">
+                  {readable(change.field, copy.locale)}
+                </dt>
                 <dd>
                   {change.redacted ? (
-                    "Value hidden"
+                    copy("Value hidden")
                   ) : (
                     <>
-                      Before: {auditValue(change.field, change.before)}
+                      {copy("Before:")}{" "}
+                      {auditValue(change.field, change.before, copy.locale)}
                       <br />
-                      After: {auditValue(change.field, change.after)}
+                      {copy("After:")}{" "}
+                      {auditValue(change.field, change.after, copy.locale)}
                     </>
                   )}
                 </dd>
@@ -46,7 +52,7 @@ export function ChangeDetails({ changes }: { changes: AuditEvent["changes"] }) {
             ))}
           </dl>
         ) : (
-          <p>No field changes recorded.</p>
+          <p>{copy("No field changes recorded.")}</p>
         )}
       </div>
     </div>

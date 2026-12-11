@@ -12,11 +12,14 @@ export function registrationReturn(cookie: string) {
 export function rememberRegistrationReturn(value?: string) {
   const path = safePortalReturn(value);
   // A verified account still needs to sign in and explicitly confirm its original save.
+  const security = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie =
+    name + "=; Path=/portal; SameSite=Lax; Max-Age=0" + security;
   document.cookie =
     name +
     "=" +
     (path === accountHome ? "" : path) +
-    "; Path=/portal; SameSite=Lax; Max-Age=" +
+    "; Path=/; SameSite=Lax; Max-Age=" +
     (path === accountHome ? "0" : "3600") +
-    (window.location.protocol === "https:" ? "; Secure" : "");
+    security;
 }

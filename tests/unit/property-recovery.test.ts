@@ -15,8 +15,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import PropertiesError from "@/app/(staff)/crm/properties/error";
-import PropertyPage from "@/app/(public)/properties/[id]/page";
+import PropertiesError from "@/app/[locale]/(staff)/crm/properties/error";
+import PropertyPage from "@/app/[locale]/(public)/properties/[id]/page";
 
 it("uses the framework retry callback to recover a failed server read", () => {
   const retry = vi.fn();

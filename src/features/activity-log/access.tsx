@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import {
   createContext,
@@ -8,17 +9,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { canReadAudit } from "@/lib/auth/roles";
 import { useStaffAccount } from "@/features/auth/staff-account";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 export function AuditDenied() {
+  const copy = useCrmCopy();
   return (
     <Alert variant="destructive">
       <AlertDescription>
-        Access denied. The activity log requires an Admin or Manager account.
+        {copy(
+          "Access denied. The activity log requires an Admin or Manager account.",
+        )}
       </AlertDescription>
     </Alert>
   );
@@ -34,6 +38,7 @@ export function AuditAccess({
   children: ReactNode;
   staffId: string;
 }) {
+  const copy = useCrmCopy();
   const router = useRouter();
   const { identity, ready, checkingSession, sessionError, retrySession } =
     useStaffAccount();
@@ -73,7 +78,7 @@ export function AuditAccess({
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          Session verification is unavailable.
+          {copy("Session verification is unavailable.")}
           <Button
             type="button"
             variant="outline"
@@ -81,7 +86,9 @@ export function AuditAccess({
             aria-busy={checkingSession}
             onClick={retrySession}
           >
-            {checkingSession ? "Checking session…" : "Retry session check"}
+            {checkingSession
+              ? copy("Checking session…")
+              : copy("Retry session check")}
           </Button>
         </AlertDescription>
       </Alert>

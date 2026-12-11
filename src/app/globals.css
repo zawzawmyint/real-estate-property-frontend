@@ -1,6 +1,23 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
+html:lang(ar) {
+  --font-sans: var(--font-arabic), sans-serif;
+  --font-display: var(--font-arabic), sans-serif;
+}
+html:lang(ar) .font-display:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+}
+html:lang(ar) [lang="en"] {
+  font-family: var(--font-poppins), sans-serif;
+}
+html[dir="rtl"]
+  :is([data-icon="expand"], [data-icon="collapse"], [data-icon="logout"]) {
+  transform: scaleX(-1);
+}
+html:lang(ar) :is(.display-heading, h1, h2, h3) {
+  letter-spacing: normal;
+}
 @layer base {
   * {
     border-color: var(--border);
@@ -76,4 +93,8 @@
   :is(.button-primary, .button-secondary)::before {
     transition: none;
   }
+}
+
+[dir="rtl"] .cn-rtl-flip {
+  transform: scaleX(-1);
 }

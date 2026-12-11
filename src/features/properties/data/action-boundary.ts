@@ -9,7 +9,7 @@ import type { PropertyActionResult } from "./types";
 export async function runPropertyMutation<T>(
   operation: (staffHeaders: Record<string, string>) => Promise<T>,
   options: {
-    create?: boolean;
+    uncertainOnFailure?: boolean;
     adminOnly?: boolean;
     expectedStaffId?: string;
   } = {},
@@ -108,7 +108,7 @@ export async function runPropertyMutation<T>(
           message: error.message,
           status: error.status,
           ...(error.requestId ? { requestId: error.requestId } : {}),
-          ...(options.create &&
+          ...(options.uncertainOnFailure &&
           dispatched &&
           (error.status === 0 || error.status >= 500)
             ? { uncertain: true }
@@ -121,7 +121,9 @@ export async function runPropertyMutation<T>(
       error: {
         code: "SERVICE_UNAVAILABLE",
         message: "The property service is unavailable. Please try again.",
-        ...(options.create && dispatched ? { uncertain: true } : {}),
+        ...(options.uncertainOnFailure && dispatched
+          ? { uncertain: true }
+          : {}),
       },
     };
   }

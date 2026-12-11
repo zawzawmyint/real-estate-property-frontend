@@ -35,7 +35,7 @@ The backend OpenAPI document, standalone frontend snapshot and generated declara
 
 ## Design
 
-Reuse `PageHeader`, `FilterPanel`, `DataTable`, `CollectionPagination`, labelled date/select controls, Button, Alert and existing loading patterns. Place feature-specific data, definitions and table coordination in `src/features/reports/agent-performance/`; keep `src/app/(staff)/crm/reports/agents/page.tsx` thin. Add the navigation destination in existing `src/components/layout/workspace-navigation.tsx` using an existing appropriate icon.
+Reuse `PageHeader`, `FilterPanel`, `DataTable`, `CollectionPagination`, labelled date/select controls, Button, Alert and existing loading patterns. Place feature-specific data, definitions and table coordination in `src/features/reports/agent-performance/`; keep `src/app/[locale]/(staff)/crm/reports/agents/page.tsx` thin. Add the navigation destination in existing `src/components/layout/workspace-navigation.tsx` using an existing appropriate icon.
 
 Use semantic colors, explicit column headers/caption, visible focus and labelled validation errors. At 320/390px allow an intentionally contained horizontal table scroll with an accessible label while keeping page-level controls usable and no page overflow. Review 768/1440px, native 200% browser zoom, keyboard focus and long agent names. Loading/error announcements must not move focus unexpectedly. Explain metrics using ordinary text or an accessible disclosure, not hover-only tooltips.
 

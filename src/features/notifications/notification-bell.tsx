@@ -1,4 +1,6 @@
 "use client";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import {
   startTransition,
@@ -8,8 +10,8 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -63,13 +65,17 @@ const presentation = {
   }
 >;
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Dubai",
-});
+const dateFormat = (locale: "en" | "ar") =>
+  new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-AE-u-ca-gregory-nu-latn" : "en-GB",
+    {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Dubai",
+    },
+  );
 
 export function NotificationBell() {
   const { identity, sessionId, ready, pending, retrySession } =
@@ -86,12 +92,13 @@ export function NotificationBell() {
 }
 
 function InactiveBell() {
+  const copy = useCrmCopy();
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      aria-label="Notifications"
+      aria-label={copy("Notifications")}
       disabled
     >
       <Icon name="bell" />
@@ -106,6 +113,7 @@ function AccountNotificationBell({
   accountId: string;
   retrySession: () => void;
 }) {
+  const copy = useCrmCopy();
   const router = useRouter();
   const titleId = useId();
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -117,6 +125,8 @@ function AccountNotificationBell({
   const mounted = useRef(false);
   const marking = useRef(false);
   const [open, setOpen] = useState(false);
+  const [writes, setWrites] = useState(0);
+  useLocaleNavigationGuard({ pending: writes > 0 });
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [markError, setMarkError] = useState<"missing" | "unavailable" | null>(
     null,
@@ -181,10 +191,12 @@ function AccountNotificationBell({
       marking.current = true;
       setPendingId(item.id);
     }
+    setWrites((count) => count + 1);
     startTransition(async () => {
       const result = await markNotificationRead(item.id, accountId).catch(
         () => ({ ok: false as const, error: "unavailable" as const }),
       );
+      setWrites((count) => count - 1);
       if (!mounted.current) return;
       if (navigate) {
         marking.current = false;
@@ -231,9 +243,11 @@ function AccountNotificationBell({
             variant="ghost"
             size="icon"
             aria-label={
-              count > 0 ? `Notifications, ${count} unread` : "Notifications"
+              count > 0
+                ? copy("Notifications, {v0} unread", { v0: String(count) })
+                : copy("Notifications")
             }
-            title="Notifications"
+            title={copy("Notifications")}
             className="relative data-popup-open:bg-primary/5"
           />
         }
@@ -258,11 +272,13 @@ function AccountNotificationBell({
         <div className="flex items-center justify-between gap-2 border-b border-border py-2 ps-4 pe-2">
           <div>
             <h2 id={titleId} className="text-base font-semibold">
-              Notifications
+              {copy("Notifications")}
             </h2>
             {snapshot && (
               <p className="text-xs text-muted-foreground">
-                {count > 0 ? `${count} unread` : "No unread notifications"}
+                {count > 0
+                  ? copy("{v0} unread", { v0: String(count) })
+                  : copy("No unread notifications")}
               </p>
             )}
           </div>
@@ -273,7 +289,7 @@ function AccountNotificationBell({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Close notifications"
+                aria-label={copy("Close notifications")}
               />
             }
           >
@@ -285,20 +301,21 @@ function AccountNotificationBell({
           <Alert variant="destructive" className="m-2 w-auto p-3">
             <AlertDescription className="space-y-2 text-xs leading-5">
               {markError === "missing" && (
-                <div>This notification is no longer available.</div>
+                <div>{copy("This notification is no longer available.")}</div>
               )}
               {markError === "unavailable" && (
                 <div>
-                  Couldn’t mark the notification as read. Open it again to
-                  retry.
+                  {copy(
+                    "Couldn’t mark the notification as read. Open it again to retry.",
+                  )}
                 </div>
               )}
               {(readError || disconnected) && (
                 <>
                   <div>
                     {readError
-                      ? "Couldn’t refresh notifications."
-                      : "Live updates are reconnecting."}
+                      ? copy("Couldn’t refresh notifications.")
+                      : copy("Live updates are reconnecting.")}
                   </div>
                   <Button
                     type="button"
@@ -309,7 +326,7 @@ function AccountNotificationBell({
                       if (!loading) retry();
                     }}
                   >
-                    Retry notifications
+                    {copy("Retry notifications")}
                   </Button>
                 </>
               )}
@@ -322,12 +339,12 @@ function AccountNotificationBell({
             role="status"
             className="flex items-center gap-2 px-4 py-5 text-sm text-muted-foreground"
           >
-            <Spinner /> Loading notifications…
+            <Spinner /> {copy("Loading notifications…")}
           </p>
         )}
         {snapshot?.items.length === 0 && (
           <p className="px-4 py-5 text-sm text-muted-foreground">
-            You’re all caught up.
+            {copy("You’re all caught up.")}
           </p>
         )}
 
@@ -335,7 +352,7 @@ function AccountNotificationBell({
           <ul ref={list} className="divide-y divide-border">
             {snapshot.items.map((item) => {
               const { title, icon, resource } = presentation[item.type] ?? {
-                title: "CRM notification",
+                title: copy("CRM notification"),
                 icon: "bell",
                 resource: "lead",
               };
@@ -380,13 +397,25 @@ function AccountNotificationBell({
                     </span>
                     <span className="grid min-w-0 gap-0.5">
                       <span className="text-sm leading-5 font-semibold">
-                        {title}
+                        {copy(title)}
                       </span>
                       <span className="text-xs leading-4 text-muted-foreground">
-                        <time dateTime={item.createdAt} title="Dubai time">
-                          {dateFormat.format(new Date(item.createdAt))}
+                        <time
+                          dateTime={item.createdAt}
+                          title={copy("Dubai time")}
+                        >
+                          {dateFormat(copy.locale).format(
+                            new Date(item.createdAt),
+                          )}
                         </time>
-                        <span aria-hidden="true"> · </span>Open {resource}
+                        <span aria-hidden="true"> · </span>
+                        {copy(
+                          resource === "lead"
+                            ? "Open lead"
+                            : resource === "viewing"
+                              ? "Open viewing"
+                              : "Open task",
+                        )}
                       </span>
                     </span>
                     <span
@@ -398,11 +427,11 @@ function AccountNotificationBell({
                       {pendingId === item.id ? (
                         <Spinner className="size-4" />
                       ) : item.readAt ? (
-                        "Read"
+                        copy("Read")
                       ) : (
                         <>
-                          <span aria-hidden="true">New</span>
-                          <span className="sr-only">Unread</span>
+                          <span aria-hidden="true">{copy("New")}</span>
+                          <span className="sr-only">{copy("Unread")}</span>
                         </>
                       )}
                     </span>
@@ -428,7 +457,7 @@ function AccountNotificationBell({
                 loadMore();
               }}
             >
-              Load more
+              {copy("Load more")}
             </Button>
           </div>
         )}

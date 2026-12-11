@@ -36,9 +36,9 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import PropertyPage from "@/app/(staff)/crm/properties/[id]/page";
-import EditPropertyPage from "@/app/(staff)/crm/properties/[id]/edit/page";
-import TaskPage from "@/app/(staff)/crm/tasks/[id]/page";
+import PropertyPage from "@/app/[locale]/(staff)/crm/properties/[id]/page";
+import EditPropertyPage from "@/app/[locale]/(staff)/crm/properties/[id]/edit/page";
+import TaskPage from "@/app/[locale]/(staff)/crm/tasks/[id]/page";
 import { PropertyApiError } from "@/features/properties/data/request";
 import { TaskApiError } from "@/features/tasks/data/request";
 

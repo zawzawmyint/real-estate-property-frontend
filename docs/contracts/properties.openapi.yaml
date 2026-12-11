@@ -1464,486 +1464,793 @@ components:
       }
     PublicPropertySummary:
       {
-        'type': 'object',
-        'additionalProperties': false,
-        'required':
-          [
-            'id',
-            'isDemo',
-            'title',
-            'purpose',
-            'type',
-            'priceFils',
-            'city',
-            'community',
-            'bedrooms',
-            'bathrooms',
-            'areaSqft',
-            'coverPhoto',
-          ],
-        'properties':
-          {
-            'id': { 'type': 'string', 'format': 'uuid' },
-            'isDemo':
-              {
-                'type': 'boolean',
-                'description': 'True for explicitly seeded illustrative demo inventory.',
-              },
-            'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
-            'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
-            'type':
-              {
-                'type': 'string',
-                'enum': ['apartment', 'villa', 'townhouse', 'penthouse'],
-              },
-            'priceFils':
-              { 'type': 'integer', 'minimum': 1, 'maximum': 1000000000000 },
-            'city': { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-            'community': { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-            'bedrooms': { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-            'bathrooms': { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-            'areaSqft':
-              {
-                'type': 'string',
-                'pattern': "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
-                'description': 'Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places.',
-              },
-            'coverPhoto': { '$ref': '#/components/schemas/Photo' },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "isDemo",
+          "title",
+          "titleAr",
+          "purpose",
+          "type",
+          "priceFils",
+          "city",
+          "community",
+          "bedrooms",
+          "bathrooms",
+          "areaSqft",
+          "coverPhoto"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
+          "isDemo": {
+            "type": "boolean",
+            "description": "True for explicitly seeded illustrative demo inventory."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "apartment",
+              "villa",
+              "townhouse",
+              "penthouse"
+            ]
+          },
+          "priceFils": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "community": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "bedrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "bathrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "areaSqft": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+            "description": "Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places."
+          },
+          "coverPhoto": {
+            "$ref": "#/components/schemas/Photo"
+          }
+        }
       }
     PublicPropertyDetail:
       {
-        'type': 'object',
-        'additionalProperties': false,
-        'required':
-          [
-            'id',
-            'isDemo',
-            'title',
-            'purpose',
-            'type',
-            'priceFils',
-            'city',
-            'community',
-            'bedrooms',
-            'bathrooms',
-            'areaSqft',
-            'coverPhoto',
-            'description',
-            'photos',
-          ],
-        'properties':
-          {
-            'id': { 'type': 'string', 'format': 'uuid' },
-            'isDemo':
-              {
-                'type': 'boolean',
-                'description': 'True for explicitly seeded illustrative demo inventory.',
-              },
-            'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
-            'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
-            'type':
-              {
-                'type': 'string',
-                'enum': ['apartment', 'villa', 'townhouse', 'penthouse'],
-              },
-            'priceFils':
-              { 'type': 'integer', 'minimum': 1, 'maximum': 1000000000000 },
-            'city': { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-            'community': { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-            'bedrooms': { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-            'bathrooms': { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-            'areaSqft':
-              {
-                'type': 'string',
-                'pattern': "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
-                'description': 'Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places.',
-              },
-            'coverPhoto': { '$ref': '#/components/schemas/Photo' },
-            'description':
-              { 'type': 'string', 'minLength': 1, 'maxLength': 10000 },
-            'photos':
-              {
-                'type': 'array',
-                'maxItems': 12,
-                'items': { '$ref': '#/components/schemas/Photo' },
-                'description': 'Ordered; first image is the cover. Public URLs remain accessible for draft and archived properties.',
-                'minItems': 1,
-              },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "isDemo",
+          "title",
+          "titleAr",
+          "purpose",
+          "type",
+          "priceFils",
+          "city",
+          "community",
+          "bedrooms",
+          "bathrooms",
+          "areaSqft",
+          "coverPhoto",
+          "description",
+          "descriptionAr",
+          "photos"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
+          "isDemo": {
+            "type": "boolean",
+            "description": "True for explicitly seeded illustrative demo inventory."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "apartment",
+              "villa",
+              "townhouse",
+              "penthouse"
+            ]
+          },
+          "priceFils": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "community": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "bedrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "bathrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "areaSqft": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+            "description": "Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places."
+          },
+          "coverPhoto": {
+            "$ref": "#/components/schemas/Photo"
+          },
+          "descriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            },
+            "description": "Ordered; first image is the cover. Public URLs remain accessible for draft and archived properties.",
+            "minItems": 1
+          }
+        }
       }
     StaffProperty:
       {
-        'type': 'object',
-        'additionalProperties': false,
-        'required':
-          [
-            'id',
-            'isDemo',
-            'title',
-            'purpose',
-            'type',
-            'description',
-            'priceFils',
-            'city',
-            'community',
-            'bedrooms',
-            'bathrooms',
-            'areaSqft',
-            'featured',
-            'publishingState',
-            'availability',
-            'photos',
-            'createdAt',
-            'updatedAt',
-          ],
-        'properties':
-          {
-            'id': { 'type': 'string', 'format': 'uuid' },
-            'isDemo': { 'type': 'boolean' },
-            'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
-            'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
-            'type':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'enum': ['apartment', 'villa', 'townhouse', 'penthouse'],
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'description':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 10000 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'priceFils':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'integer',
-                      'minimum': 1,
-                      'maximum': 1000000000000,
-                      'description': 'Integer AED fils. Sale total; rent annual price.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'city':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'community':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'bedrooms':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'bathrooms':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'areaSqft':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'pattern': "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
-                      'description': 'Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'ownerName':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'ownerPhone':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'minLength': 3,
-                      'maxLength': 40,
-                      'pattern': '^[+0-9 ()-]+$',
-                      'description': 'Must include at least one digit.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'featured': { 'type': 'boolean' },
-            'publishingState':
-              { 'type': 'string', 'enum': ['draft', 'published', 'archived'] },
-            'availability':
-              { 'type': 'string', 'enum': ['available', 'sold', 'rented'] },
-            'photos':
-              {
-                'type': 'array',
-                'maxItems': 12,
-                'items': { '$ref': '#/components/schemas/Photo' },
-                'description': 'Ordered; first image is the cover. Public URLs remain accessible for draft and archived properties.',
-              },
-            'createdAt': { 'type': 'string', 'format': 'date-time' },
-            'updatedAt': { 'type': 'string', 'format': 'date-time' },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "isDemo",
+          "title",
+          "titleAr",
+          "purpose",
+          "type",
+          "description",
+          "descriptionAr",
+          "priceFils",
+          "city",
+          "community",
+          "bedrooms",
+          "bathrooms",
+          "areaSqft",
+          "featured",
+          "publishingState",
+          "availability",
+          "photos",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-        'description': 'Agent responses omit ownerName and ownerPhone entirely. Manager/Admin receive nullable owner fields.',
+          "isDemo": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "apartment",
+                  "villa",
+                  "townhouse",
+                  "penthouse"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceFils": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000000,
+                "description": "Integer AED fils. Sale total; rent annual price."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "areaSqft": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+                "description": "Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 40,
+                "pattern": "^[+0-9 ()-]+$",
+                "description": "Must include at least one digit."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "publishingState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "sold",
+              "rented"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            },
+            "description": "Ordered; first image is the cover. Public URLs remain accessible for draft and archived properties."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Agent responses omit ownerName and ownerPhone entirely. Manager/Admin receive nullable owner fields."
       }
     CreateProperty:
       {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': ['title', 'purpose'],
-        'properties':
-          {
-            'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
-            'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
-            'type':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'enum': ['apartment', 'villa', 'townhouse', 'penthouse'],
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'description':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 10000 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'priceFils':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'integer',
-                      'minimum': 1,
-                      'maximum': 1000000000000,
-                      'description': 'Integer AED fils. Sale total; rent annual price.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'city':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'community':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'bedrooms':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'bathrooms':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'areaSqft':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'pattern': "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
-                      'description': 'Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'ownerName':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'ownerPhone':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'minLength': 3,
-                      'maxLength': 40,
-                      'pattern': '^[+0-9 ()-]+$',
-                      'description': 'Must include at least one digit.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'featured': { 'type': 'boolean' },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "purpose"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
           },
-        'description': 'Creates a draft, available property. Omitted nullable fields become null; featured defaults false. Immutable IDs, demo flags, URLs, state and availability are rejected.',
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "apartment",
+                  "villa",
+                  "townhouse",
+                  "penthouse"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceFils": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000000,
+                "description": "Integer AED fils. Sale total; rent annual price."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "areaSqft": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+                "description": "Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 40,
+                "pattern": "^[+0-9 ()-]+$",
+                "description": "Must include at least one digit."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          }
+        },
+        "description": "Creates a draft, available property. Omitted nullable fields become null; featured defaults false. Immutable IDs, demo flags, URLs, state and availability are rejected."
       }
     PatchProperty:
       {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': [],
-        'properties':
-          {
-            'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
-            'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
-            'type':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'enum': ['apartment', 'villa', 'townhouse', 'penthouse'],
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'description':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 10000 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'priceFils':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'integer',
-                      'minimum': 1,
-                      'maximum': 1000000000000,
-                      'description': 'Integer AED fils. Sale total; rent annual price.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'city':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'community':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'bedrooms':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'bathrooms':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'integer', 'minimum': 0, 'maximum': 20 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'areaSqft':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'pattern': "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
-                      'description': 'Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'ownerName':
-              {
-                'anyOf':
-                  [
-                    { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
-                    { 'type': 'null' },
-                  ],
-              },
-            'ownerPhone':
-              {
-                'anyOf':
-                  [
-                    {
-                      'type': 'string',
-                      'minLength': 3,
-                      'maxLength': 40,
-                      'pattern': '^[+0-9 ()-]+$',
-                      'description': 'Must include at least one digit.',
-                    },
-                    { 'type': 'null' },
-                  ],
-              },
-            'featured': { 'type': 'boolean' },
-            'publishingState':
-              { 'type': 'string', 'enum': ['draft', 'published', 'archived'] },
-            'availability':
-              { 'type': 'string', 'enum': ['available', 'sold', 'rented'] },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
           },
-        'minProperties': 1,
-        'description': 'Atomic merge. Publish requires complete fields, available status and at least one saved photo. Published edits preserve completeness. Archived records accept only publishingState draft. Sold is sale-only, rented rent-only.',
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "apartment",
+                  "villa",
+                  "townhouse",
+                  "penthouse"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceFils": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000000,
+                "description": "Integer AED fils. Sale total; rent annual price."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "areaSqft": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+                "description": "Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 40,
+                "pattern": "^[+0-9 ()-]+$",
+                "description": "Must include at least one digit."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "publishingState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "sold",
+              "rented"
+            ]
+          }
+        },
+        "minProperties": 1,
+        "description": "Atomic merge. Publish requires complete fields, available status and at least one saved photo. Published edits preserve completeness. Archived records accept only publishingState draft. Sold is sale-only, rented rent-only."
       }
     PropertyPhotoOrder:
       {

@@ -1,6 +1,7 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -31,6 +32,7 @@ export function PipelineLeadCard({
   pending: boolean;
   onMove: (lead: LeadSummary, stage: PipelineStage) => void;
 }) {
+  const copy = useCrmCopy();
   const { ref, handleRef, isDragSource } = useSortable({
     id: lead.id,
     index,
@@ -66,7 +68,7 @@ export function PipelineLeadCard({
           variant="ghost"
           size="icon-sm"
           disabled={disabled}
-          aria-label={`Drag ${lead.name}`}
+          aria-label={copy("Drag {v0}", { v0: String(lead.name) })}
           aria-describedby="pipeline-drag-help"
           className="-me-2 -mt-2 hidden cursor-grab touch-none text-muted-foreground active:cursor-grabbing md:inline-flex"
         >
@@ -93,17 +95,19 @@ export function PipelineLeadCard({
         {lead.name}
       </Link>
       <p className="mt-1 text-xs text-muted-foreground">
-        {lead.purpose === "sale" ? "Looking to buy" : "Looking to rent"}
+        {lead.purpose === "sale"
+          ? copy("Looking to buy")
+          : copy("Looking to rent")}
       </p>
       <p className="mt-3 text-sm font-medium text-primary">
-        {budgetLabel(lead.budgetFils, lead.purpose)}
+        {budgetLabel(lead.budgetFils, lead.purpose, copy)}
       </p>
       <div className="mt-3 flex min-h-12 items-start gap-2 rounded-lg bg-background px-3 py-2 text-xs leading-relaxed text-muted-foreground">
         <Icon name="properties" className="mt-0.5 size-4" />
         <span className="min-w-0 break-words">
-          {lead.property?.title || "Open to suitable properties"}
+          {lead.property?.title || copy("Open to suitable properties")}
           {lead.property && !lead.property.available && (
-            <span className="block">Property unavailable</span>
+            <span className="block">{copy("Property unavailable")}</span>
           )}
         </span>
       </div>
@@ -118,21 +122,22 @@ export function PipelineLeadCard({
             .map((word) => word[0])
             .join("") || "—"}
         </span>
-        <span className="min-w-0 break-words">{assigneeLabel(lead)}</span>
+        <span className="min-w-0 break-words">{assigneeLabel(lead, copy)}</span>
       </div>
       <div className="mt-3 border-t border-border pt-3">
         <p className="mb-2 text-[11px] text-muted-foreground">
           {pending ? (
-            "Saving stage…"
+            copy("Saving stage…")
           ) : (
             <>
-              Received <LeadDate value={lead.createdAt} />
+              {copy("Received")}
+              <LeadDate value={lead.createdAt} />
             </>
           )}
         </p>
         <NativeSelect
           id={`pipeline-move-${lead.id}`}
-          aria-label={`Move ${lead.name} to stage`}
+          aria-label={copy("Move {v0} to stage", { v0: String(lead.name) })}
           value={lead.stage}
           disabled={disabled}
           onChange={(event) =>
@@ -142,7 +147,7 @@ export function PipelineLeadCard({
         >
           {stages.map((stage) => (
             <option key={stage} value={stage}>
-              {stageLabels[stage]}
+              {copy(stageLabels[stage])}
             </option>
           ))}
         </NativeSelect>

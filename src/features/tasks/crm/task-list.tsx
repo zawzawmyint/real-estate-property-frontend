@@ -1,7 +1,10 @@
 "use client";
-import Link from "next/link";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
+import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { DataTable, type DataColumn } from "@/components/crm/data-table";
 import { CollectionPagination } from "@/components/crm/collection-pagination";
 import { Button } from "@/components/ui/button";
@@ -38,6 +41,7 @@ function TaskListPage({
   filters: TaskFilters;
   leadId?: string;
 }) {
+  const copy = useCrmCopy();
   const [data, setData] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -88,14 +92,16 @@ function TaskListPage({
           setData({ ...initial, items: [], total: 0 });
         } else
           setMessage(
-            "Tasks could not be refreshed. The last confirmed results remain below. Try Refresh tasks again.",
+            copy(
+              "Tasks could not be refreshed. The last confirmed results remain below. Try Refresh tasks again.",
+            ),
           );
       } finally {
         guard.current = false;
         setBusy(false);
       }
     },
-    [denied, filters, href, initial, leadId, router],
+    [denied, filters, href, initial, leadId, router, copy],
   );
   const backgroundRefresh = useCallback(() => {
     void refresh();
@@ -105,9 +111,9 @@ function TaskListPage({
     return (
       <Alert>
         <AlertDescription>
-          These tasks are no longer available to your account.{" "}
+          {copy("These tasks are no longer available to your account.")}{" "}
           <Link href="/crm/tasks" className="underline">
-            Back to tasks
+            {copy("Back to tasks")}
           </Link>
         </AlertDescription>
       </Alert>
@@ -115,7 +121,7 @@ function TaskListPage({
   const columns: DataColumn<Task>[] = [
     {
       id: "task",
-      header: leadId ? "Follow-up" : "Task",
+      header: leadId ? copy("Follow-up") : copy("Task"),
       className: leadId
         ? "max-w-sm whitespace-normal"
         : "w-[38%] min-w-56 whitespace-normal",
@@ -132,7 +138,7 @@ function TaskListPage({
             {task.title}
           </Link>
           <p className="mt-1 text-xs text-muted-foreground">
-            {task.assignedAgent?.name || "Unassigned"}
+            {task.assignedAgent?.name || copy("Unassigned")}
           </p>
         </div>
       ),
@@ -141,7 +147,7 @@ function TaskListPage({
       ? [
           {
             id: "lead",
-            header: "Lead",
+            header: copy("Lead"),
             className: "max-w-48 whitespace-normal",
             cell: (task: Task) => (
               <Link
@@ -156,7 +162,7 @@ function TaskListPage({
       : []),
     {
       id: "due",
-      header: "Due · Dubai",
+      header: copy("Due · Dubai"),
       cell: (task) => (
         <span className="text-sm">
           <TaskDate value={task.dueAt} />
@@ -165,7 +171,7 @@ function TaskListPage({
     },
     {
       id: "state",
-      header: "State",
+      header: copy("State"),
       cell: (task) => (
         <TaskState task={task} variant={leadId ? "default" : "workspace"} />
       ),
@@ -177,8 +183,8 @@ function TaskListPage({
         className={`flex flex-wrap items-center justify-between gap-3 text-muted-foreground ${leadId ? "text-xs" : "text-sm"}`}
       >
         <p>
-          {data.total} {data.total === 1 ? "task" : "tasks"} · Updated{" "}
-          <TaskDate value={data.asOf} /> · Dubai
+          {copy("{count} tasks", { count: data.total })} {copy("· Updated")}{" "}
+          <TaskDate value={data.asOf} /> {copy("· Dubai")}
         </p>
         <Button
           variant="outline"
@@ -187,7 +193,7 @@ function TaskListPage({
           onClick={() => void refresh(true)}
         >
           <Icon name="retry" />
-          {leadId ? "Refresh lead tasks" : "Refresh tasks"}
+          {leadId ? copy("Refresh lead tasks") : copy("Refresh tasks")}
         </Button>
       </div>
       {message && (
@@ -201,18 +207,20 @@ function TaskListPage({
           rows={data.items}
           columns={columns}
           getRowKey={(task) => task.id}
-          label={leadId ? "Lead tasks" : "Tasks"}
+          label={leadId ? copy("Lead tasks") : copy("Tasks")}
           empty={
             <div className="px-5 py-12 text-center">
               <p className="font-medium">
                 {filters.status === "open" && filters.due === "all"
-                  ? "No open follow-ups"
-                  : "No tasks match these filters"}
+                  ? copy("No open follow-ups")
+                  : copy("No tasks match these filters")}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 {filters.status === "open" && filters.due === "all"
-                  ? "Add a follow-up to keep the next conversation on track."
-                  : "Try a different status or due period."}
+                  ? copy(
+                      "Add a follow-up to keep the next conversation on track.",
+                    )
+                  : copy("Try a different status or due period.")}
               </p>
             </div>
           }
@@ -239,10 +247,10 @@ function TaskListPage({
                 </Link>
               )}
               <p className="text-sm text-muted-foreground">
-                <TaskDate value={task.dueAt} /> · Dubai
+                <TaskDate value={task.dueAt} /> {copy("· Dubai")}
               </p>
               <p className="text-xs text-muted-foreground">
-                {task.assignedAgent?.name || "Unassigned"}
+                {task.assignedAgent?.name || copy("Unassigned")}
               </p>
             </article>
           )}

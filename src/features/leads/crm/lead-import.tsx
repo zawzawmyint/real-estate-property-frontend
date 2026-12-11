@@ -1,4 +1,6 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { CsvImport } from "@/components/crm/csv-import";
 import { pendingStorageKey } from "@/components/crm/csv-import-state";
 import {
@@ -11,11 +13,12 @@ import { LeadImportDuplicateWarning } from "./lead-import-duplicate-warning";
 const columns = ["name", "phone", "email", "purpose", "budget_aed", "source"];
 
 export function LeadImport({ staffId }: { staffId: string }) {
+  const copy = useCrmCopy();
   return (
     <CsvImport
       key={staffId}
       storageKey={pendingStorageKey("leads", staffId)}
-      itemLabels={{ singular: "lead", plural: "leads" }}
+      itemLabels={{ singular: copy("lead"), plural: copy("leads") }}
       preview={(file) => previewLeadImport(file, staffId)}
       recoverLegacy={(file, identity) =>
         recoverLeadImport(file, identity, staffId)
@@ -42,7 +45,7 @@ export function LeadImport({ staffId }: { staffId: string }) {
         )
       }
       columns={[
-        { id: "row", header: "Row", cell: (row) => row.rowNumber },
+        { id: "row", header: copy("Row"), cell: (row) => row.rowNumber },
         ...columns.map((column, index) => ({
           id: column,
           header: column.replaceAll("_", " "),
@@ -50,7 +53,7 @@ export function LeadImport({ staffId }: { staffId: string }) {
         })),
       ]}
       completionHref="/crm/leads?view=unassigned&stage=new"
-      completionLabel="View new unassigned leads"
+      completionLabel={copy("View new unassigned leads")}
     />
   );
 }

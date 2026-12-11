@@ -218,6 +218,114 @@ it("relays the native response while isolating cookies and signing the trusted i
     "agency.client.session=new; HttpOnly; Path=/",
   ]);
 });
+it("forwards an empty native sign-out without synthesizing a request body", async () => {
+  vi.mocked(fetch).mockResolvedValue(Response.json({ success: true }));
+  const request = new NextRequest(origin + "/api/v1/client-auth/sign-out", {
+    method: "POST",
+    headers: {
+      Host: "localhost:3100",
+      Origin: origin,
+      Cookie: cookie,
+      "Content-Type": "application/json",
+    },
+    body: "",
+  });
+
+  const result = await nativePost(request, {
+    params: Promise.resolve({ path: ["sign-out"] }),
+  });
+
+  expect(result.status).toBe(200);
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4311/api/v1/client-auth/sign-out",
+    expect.objectContaining({
+      method: "POST",
+      body: undefined,
+    }),
+  );
+});
+it("forwards a declared native sign-out body through the existing bounded path", async () => {
+  vi.mocked(fetch).mockResolvedValue(Response.json({ success: true }));
+  const request = new NextRequest(origin + "/api/v1/client-auth/sign-out", {
+    method: "POST",
+    headers: {
+      Host: "localhost:3100",
+      Origin: origin,
+      Cookie: cookie,
+      "Content-Type": "application/json",
+      "Content-Length": "2",
+    },
+    body: "{}",
+  });
+
+  const result = await nativePost(request, {
+    params: Promise.resolve({ path: ["sign-out"] }),
+  });
+  const sent = vi.mocked(fetch).mock.calls[0]?.[1];
+
+  expect(result.status).toBe(200);
+  expect(await new Response(sent?.body).text()).toBe("{}");
+});
+it("forwards an unframed native sign-out body through the existing bounded path", async () => {
+  vi.mocked(fetch).mockResolvedValue(Response.json({ success: true }));
+  const request = new NextRequest(origin + "/api/v1/client-auth/sign-out", {
+    method: "POST",
+    headers: {
+      Host: "localhost:3100",
+      Origin: origin,
+      Cookie: cookie,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  });
+
+  const result = await nativePost(request, {
+    params: Promise.resolve({ path: ["sign-out"] }),
+  });
+  const sent = vi.mocked(fetch).mock.calls[0]?.[1];
+
+  expect(result.status).toBe(200);
+  expect(await new Response(sent?.body).text()).toBe("{}");
+});
+it("keeps the native sign-out body limit", async () => {
+  const request = new NextRequest(origin + "/api/v1/client-auth/sign-out", {
+    method: "POST",
+    headers: {
+      Host: "localhost:3100",
+      Origin: origin,
+      "Content-Type": "application/json",
+      "Content-Length": String(16 * 1024 + 1),
+    },
+    body: "x",
+  });
+
+  const result = await nativePost(request, {
+    params: Promise.resolve({ path: ["sign-out"] }),
+  });
+
+  expect(result.status).toBe(413);
+  expect(await result.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+  expect(fetch).not.toHaveBeenCalled();
+});
+it("keeps the native sign-out body limit without framing headers", async () => {
+  const request = new NextRequest(origin + "/api/v1/client-auth/sign-out", {
+    method: "POST",
+    headers: {
+      Host: "localhost:3100",
+      Origin: origin,
+      "Content-Type": "application/json",
+    },
+    body: "x".repeat(16 * 1024 + 1),
+  });
+
+  const result = await nativePost(request, {
+    params: Promise.resolve({ path: ["sign-out"] }),
+  });
+
+  expect(result.status).toBe(413);
+  expect(await result.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+  expect(fetch).not.toHaveBeenCalled();
+});
 it("keeps extended native auth routes unreachable", async () => {
   const result = await nativeGet(
     new NextRequest(origin + "/api/v1/client-auth/list-sessions"),

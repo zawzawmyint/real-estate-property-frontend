@@ -1,5 +1,8 @@
+import { getLocale } from "next-intl/server";
+
+import { getCrmCopy } from "@/i18n/crm-copy-server";
 import "server-only";
-import { redirect } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
 import { requireStaffSession } from "@/lib/auth/server";
 import { SessionServiceError } from "@/lib/auth/transport";
 import { SessionRetry } from "@/features/auth/session-retry";
@@ -44,6 +47,7 @@ export async function PipelineFilterRegion({ query }: { query: string }) {
 }
 
 export async function PipelineResultRegion({ query }: { query: string }) {
+  const copy = await getCrmCopy();
   let data;
   try {
     data = await context(query);
@@ -62,11 +66,11 @@ export async function PipelineResultRegion({ query }: { query: string }) {
         };
       } catch (error) {
         if (error instanceof LeadApiError && error.status === 401)
-          redirect("/login");
+          redirect({ href: "/login", locale: await getLocale() });
         return {
           stage,
           result: null,
-          error: "This stage could not be loaded.",
+          error: copy("This stage could not be loaded."),
         };
       }
     }),

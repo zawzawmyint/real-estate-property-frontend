@@ -56,7 +56,8 @@ export function protectReportHistory() {
   const traversal = trackTraversal();
   let reloading = false;
   let restoringForm: number | undefined;
-  const isReport = () => window.location.pathname === reportPath;
+  const isReport = () =>
+    window.location.pathname.replace(/^\/ar(?=\/|$)/, "") === reportPath;
   const concealReport = () => {
     document.documentElement.setAttribute("data-report-restoring", "");
   };

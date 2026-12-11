@@ -1,7 +1,9 @@
 "use client";
-import Link from "next/link";
+import { crmValidationMessage, useCrmCopy } from "@/i18n/crm-copy";
+
+import { Link } from "@/i18n/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +19,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { normalizeNumericInput } from "@/i18n/numbers";
+import { schedulingError } from "../data/presentation-errors";
 import { useClientReady } from "@/lib/use-client-ready";
 import { getLead } from "@/features/leads/data/queries";
 import type { LeadDetail } from "@/features/leads/data/types";
@@ -48,11 +53,14 @@ export function ViewingDetail({
   initialLead: LeadDetail | null;
   saved: boolean;
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const [viewing, setViewing] = useState(initial);
   const [lead, setLead] = useState(initialLead);
-  const [message, setMessage] = useState(saved ? "Viewing scheduled." : "");
+  const [message, setMessage] = useState(
+    saved ? copy("Viewing scheduled.") : "",
+  );
   const [denied, setDenied] = useState(false);
   const [review, setReview] = useState(false);
   const [needsReload, setNeedsReload] = useState(false);
@@ -80,12 +88,22 @@ export function ViewingDetail({
     resolver: zodResolver(feedbackSchema),
     defaultValues: { feedback: "" },
   });
+  useLocaleNavigationGuard({
+    dirty: schedule.formState.isDirty || feedback.formState.isDirty,
+    pending:
+      pending ||
+      schedule.formState.isSubmitting ||
+      feedback.formState.isSubmitting,
+    uncertain: review || needsReload,
+  });
   if (source.initial !== initial || source.initialLead !== initialLead) {
     setSource({ initial, initialLead });
     if (refreshRequested) {
       setRefreshRequested(false);
       setMessage(
-        "Appointment context refreshed. Your entered values are preserved.",
+        copy(
+          "Appointment context refreshed. Your entered values are preserved.",
+        ),
       );
     }
     if (initial.version >= viewing.version) {
@@ -120,7 +138,9 @@ export function ViewingDetail({
       }
       setNeedsReload(true);
       setMessage(
-        "The latest appointment could not be loaded. Reload before another change.",
+        copy(
+          "The latest appointment could not be loaded. Reload before another change.",
+        ),
       );
     }
   }
@@ -133,14 +153,21 @@ export function ViewingDetail({
         const result = await action();
         if (result.ok) {
           setViewing(result.data);
+          schedule.reset({
+            propertyId: result.data.property.id,
+            date: dubaiDate(result.data.startsAt),
+            start: timeLabel(result.data.startsAt),
+            end: timeLabel(result.data.endsAt),
+          });
+          feedback.reset({ feedback: "" });
           setCancel(false);
           setEditing(false);
           setMessage(
             result.data.status === "completed"
-              ? "Viewing completed. Feedback saved."
+              ? copy("Viewing completed. Feedback saved.")
               : result.data.status === "cancelled"
-                ? "Viewing cancelled."
-                : "Viewing rescheduled.",
+                ? copy("Viewing cancelled.")
+                : copy("Viewing rescheduled."),
           );
           startTransition(() => router.refresh());
           return;
@@ -157,16 +184,20 @@ export function ViewingDetail({
           setNeedsReload(true);
           await reload();
           setMessage(
-            "The appointment may have changed. Review the latest appointment before making another change.",
+            copy(
+              "The appointment may have changed. Review the latest appointment before making another change.",
+            ),
           );
           setCancel(false);
-        } else setMessage(result.error.message);
+        } else setMessage(schedulingError(copy, result.error));
       } catch {
         setNeedsReload(true);
         await reload();
         setCancel(false);
         setMessage(
-          "The result could not be confirmed. Review the latest appointment before making another change.",
+          copy(
+            "The result could not be confirmed. Review the latest appointment before making another change.",
+          ),
         );
       } finally {
         guard.current = false;
@@ -184,9 +215,9 @@ export function ViewingDetail({
       <main id="main-content" className="min-w-0 flex-1 p-6">
         <Alert>
           <AlertDescription>
-            This viewing is no longer available to your account.{" "}
+            {copy("This viewing is no longer available to your account.")}{" "}
             <Link href="/crm/viewings" className="underline">
-              Back to viewings
+              {copy("Back to viewings")}
             </Link>
           </AlertDescription>
         </Alert>
@@ -198,11 +229,13 @@ export function ViewingDetail({
         href={`/crm/viewings?date=${dubaiDate(viewing.startsAt)}`}
         className="mb-5 inline-flex min-h-11 items-center text-sm text-primary underline"
       >
-        ← Back to viewings
+        {copy("← Back to viewings")}
       </Link>
       <PageHeader
-        title="Viewing details"
-        description="The appointment, its current responsibility and feedback in one place."
+        title={copy("Viewing details")}
+        description={copy(
+          "The appointment, its current responsibility and feedback in one place.",
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <ViewingStatus status={viewing.status} />
@@ -214,7 +247,7 @@ export function ViewingDetail({
                 startTransition(() => router.refresh());
               }}
             >
-              Refresh appointment
+              {copy("Refresh appointment")}
             </Button>
           </div>
         }
@@ -237,21 +270,22 @@ export function ViewingDetail({
             })
           }
         >
-          Reload latest appointment
+          {copy("Reload latest appointment")}
         </Button>
       )}
       {review && !needsReload && (
         <div className="mb-6">
           <p className="mb-3 text-sm text-muted-foreground">
-            Review the current time, status, property and Agent below. Your
-            entered values have been preserved.
+            {copy(
+              "Review the current time, status, property and Agent below. Your entered values have been preserved.",
+            )}
           </p>
           <Button
             variant="outline"
             disabled={pending}
             onClick={() => setReview(false)}
           >
-            I have reviewed the latest appointment
+            {copy("I have reviewed the latest appointment")}
           </Button>
         </div>
       )}
@@ -259,25 +293,27 @@ export function ViewingDetail({
         <div className="min-w-0 space-y-6">
           <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Dubai time · UTC+4
+              {copy("Dubai time · UTC+4")}
             </p>
             <h2 className="mt-3 text-xl font-semibold">
-              {dayLabel(dubaiDate(viewing.startsAt), true)}
+              {dayLabel(dubaiDate(viewing.startsAt), true, copy.locale)}
             </h2>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-primary">
-              {timeLabel(viewing.startsAt)}–{timeLabel(viewing.endsAt)}
+              {timeLabel(viewing.startsAt, copy.locale)}–
+              {timeLabel(viewing.endsAt, copy.locale)}
             </p>
-            {endDayLabel(viewing.startsAt, viewing.endsAt) && (
+            {endDayLabel(viewing.startsAt, viewing.endsAt, copy.locale) && (
               <p className="mt-2 text-sm font-medium text-primary">
-                {endDayLabel(viewing.startsAt, viewing.endsAt)}
+                {endDayLabel(viewing.startsAt, viewing.endsAt, copy.locale)}
               </p>
             )}
             <p className="mt-3 text-sm text-muted-foreground">
-              {Math.round(
-                (Date.parse(viewing.endsAt) - Date.parse(viewing.startsAt)) /
-                  60000,
-              )}{" "}
-              minute appointment
+              {copy("{minutes} minute appointment", {
+                minutes: Math.round(
+                  (Date.parse(viewing.endsAt) - Date.parse(viewing.startsAt)) /
+                    60000,
+                ),
+              })}
             </p>
             {!terminal && (
               <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-5">
@@ -295,28 +331,32 @@ export function ViewingDetail({
                     setEditing((value) => !value);
                   }}
                 >
-                  {editing ? "Close reschedule" : "Reschedule viewing"}
+                  {editing
+                    ? copy("Close reschedule")
+                    : copy("Reschedule viewing")}
                 </Button>
                 <Button
                   variant="outline"
                   disabled={locked}
                   onClick={() => setCancel(true)}
                 >
-                  Cancel viewing
+                  {copy("Cancel viewing")}
                 </Button>
               </div>
             )}
             {!terminal && !canReschedule && (
               <p className="mt-4 text-xs leading-6 text-muted-foreground">
-                Rescheduling requires an active assigned Agent, an open lead and
-                a published, available property. Cancellation and feedback
-                remain available.
+                {copy(
+                  "Rescheduling requires an active assigned Agent, an open lead and a published, available property. Cancellation and feedback remain available.",
+                )}
               </p>
             )}
           </section>
           {editing && !terminal && (
             <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-              <h2 className="mb-5 text-lg font-semibold">Reschedule viewing</h2>
+              <h2 className="mb-5 text-lg font-semibold">
+                {copy("Reschedule viewing")}
+              </h2>
               <form
                 className="space-y-5"
                 noValidate
@@ -325,7 +365,12 @@ export function ViewingDetail({
                   if (locked || guard.current || !lead) return;
                   const native = new FormData(e.currentTarget);
                   for (const name of ["date", "start", "end"] as const)
-                    schedule.setValue(name, String(native.get(name) || ""));
+                    schedule.setValue(
+                      name,
+                      ["date", "time", "start", "end"].includes(name)
+                        ? normalizeNumericInput(String(native.get(name) || ""))
+                        : String(native.get(name) || ""),
+                    );
                   void schedule.handleSubmit((value) =>
                     mutate(() =>
                       rescheduleViewing(viewing.id, {
@@ -340,29 +385,40 @@ export function ViewingDetail({
                 <ViewingScheduleFields form={schedule} disabled={locked} />
                 <SubmitButton
                   pending={pending}
-                  label="Save new time"
-                  pendingLabel="Rescheduling…"
+                  label={copy("Save new time")}
+                  pendingLabel={copy("Rescheduling…")}
                   disabled={locked || !canReschedule}
                 />
               </form>
             </section>
           )}
           <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-            <h2 className="text-lg font-semibold">Viewing feedback</h2>
+            <h2 className="text-lg font-semibold">
+              {copy("Viewing feedback")}
+            </h2>
             {viewing.status === "completed" ? (
               <p className="mt-4 text-sm leading-7 break-words whitespace-pre-wrap">
                 {viewing.feedback}
               </p>
             ) : viewing.status === "cancelled" ? (
               <p className="mt-4 text-sm text-muted-foreground">
-                This appointment was cancelled. Its details are retained for
-                your records.
+                {copy(
+                  "This appointment was cancelled. Its details are retained for your records.",
+                )}
               </p>
             ) : Date.parse(viewing.startsAt) > now ? (
               <p className="mt-4 text-sm leading-7 text-muted-foreground">
-                Feedback can be recorded once the viewing has started. Return
-                after {timeLabel(viewing.startsAt)} on{" "}
-                {dayLabel(dubaiDate(viewing.startsAt))}.
+                {copy(
+                  "Feedback can be recorded once the viewing has started. Return after {time} on {date}.",
+                  {
+                    time: timeLabel(viewing.startsAt, copy.locale),
+                    date: dayLabel(
+                      dubaiDate(viewing.startsAt),
+                      false,
+                      copy.locale,
+                    ),
+                  },
+                )}
               </p>
             ) : (
               <form
@@ -389,18 +445,23 @@ export function ViewingDetail({
               >
                 <TextareaField
                   id="viewing-feedback"
-                  label="Feedback"
+                  label={copy("Feedback")}
                   rows={6}
                   maxLength={4000}
                   {...feedback.register("feedback")}
-                  error={feedback.formState.errors.feedback?.message}
+                  error={crmValidationMessage(
+                    copy,
+                    feedback.formState.errors.feedback?.message,
+                  )}
                   disabled={locked}
-                  help="Record the lead’s impressions and agreed next steps. Saved feedback is read-only."
+                  help={copy(
+                    "Record the lead’s impressions and agreed next steps. Saved feedback is read-only.",
+                  )}
                 />
                 <SubmitButton
                   pending={pending}
-                  label="Complete viewing"
-                  pendingLabel="Saving feedback…"
+                  label={copy("Complete viewing")}
+                  pendingLabel={copy("Saving feedback…")}
                   disabled={locked}
                 />
               </form>
@@ -408,10 +469,12 @@ export function ViewingDetail({
           </section>
         </div>
         <aside className="min-w-0 rounded-xl border border-border bg-card p-5">
-          <h2 className="text-base font-semibold">Appointment context</h2>
+          <h2 className="text-base font-semibold">
+            {copy("Appointment context")}
+          </h2>
           <dl className="mt-5 space-y-5 text-sm">
             <div>
-              <dt className="text-xs text-muted-foreground">Lead</dt>
+              <dt className="text-xs text-muted-foreground">{copy("Lead")}</dt>
               <dd className="mt-2 break-words">
                 <Link
                   className="inline-flex min-h-11 items-center text-primary underline"
@@ -422,7 +485,9 @@ export function ViewingDetail({
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Property</dt>
+              <dt className="text-xs text-muted-foreground">
+                {copy("Property")}
+              </dt>
               <dd className="mt-2 break-words">
                 <Link
                   className="inline-flex min-h-11 items-center text-primary underline"
@@ -437,16 +502,17 @@ export function ViewingDetail({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
-                Current assigned Agent
+                {copy("Current assigned Agent")}
               </dt>
               <dd className="mt-2 break-words">
-                {viewing.assignedAgent?.name || "Unassigned"}
+                {viewing.assignedAgent?.name || copy("Unassigned")}
               </dd>
             </div>
           </dl>
           <p className="mt-6 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-            Responsibility follows the lead’s current assignment. Updating this
-            appointment does not change the lead’s stage.
+            {copy(
+              "Responsibility follows the lead’s current assignment. Updating this appointment does not change the lead’s stage.",
+            )}
           </p>
         </aside>
       </div>
@@ -457,10 +523,12 @@ export function ViewingDetail({
         }}
       >
         <DialogContent>
-          <DialogTitle>Cancel viewing?</DialogTitle>
+          <DialogTitle>{copy("Cancel viewing?")}</DialogTitle>
           <DialogDescription>
-            This cancels the appointment for {viewing.lead.name}. The record
-            stays in the calendar and cannot be reopened.
+            {copy(
+              "This cancels the appointment for {name}. The record stays in the calendar and cannot be reopened.",
+              { name: viewing.lead.name },
+            )}
           </DialogDescription>
           <DialogFooter>
             <Button
@@ -468,7 +536,7 @@ export function ViewingDetail({
               disabled={pending}
               onClick={() => setCancel(false)}
             >
-              Keep viewing
+              {copy("Keep viewing")}
             </Button>
             <Button
               disabled={locked}
@@ -481,7 +549,7 @@ export function ViewingDetail({
                 )
               }
             >
-              {pending ? "Cancelling…" : "Confirm cancellation"}
+              {pending ? copy("Cancelling…") : copy("Confirm cancellation")}
             </Button>
           </DialogFooter>
         </DialogContent>

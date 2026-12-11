@@ -1,5 +1,9 @@
 # Feature specifications
 
+## Arabic and English support — implemented locally; browser acceptance pending
+
+- [P3-05 specification](arabic-english-support/spec.md), [backend-owned contract snapshot](../docs/contracts/arabic-english-support.md) and [implementation plan](../docs/superpowers/plans/2026-12-08-arabic-english-support.md): implemented `next-intl` 4.16.4 localization across public pages, client portal and staff CRM, RTL layouts and manually maintained Arabic property titles/descriptions. API parity, lint, formatting, type checking, production build and 555 frontend unit tests, plus backend quality checks (438 tests in 102 files), passed. Scoped desktop/mobile, import, RTL-width, native-zoom and clean active-runtime evidence is recorded in the feature specification; the broad 580-case run was aborted for fixture/runtime limits and is not claimed as clean. Migration activation remains limited to a preview database copy, so P3-05 remains unchecked.
+
 ## Deal commissions — implemented locally
 
 - [P3-03 deal commissions and agent shares](deal-commissions/spec.md), [local contract mirror](../docs/contracts/deal-commissions.md) and [implementation plan](../docs/superpowers/plans/2026-12-07-deal-commissions.md): explicit deals, full-collection-before-payment, role-redacted records and actor-scoped idempotency. Backend/frontend full checks, the clean 10-case commission browser run and focused desktop/mobile review replay passed. All five pending additive migrations are applied to the original local database; deployment and production activation remain separate.

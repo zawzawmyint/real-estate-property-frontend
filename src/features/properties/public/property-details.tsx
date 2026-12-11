@@ -1,28 +1,31 @@
+import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/icon";
 import type { PublicPropertyDetail } from "../data/types";
-import { formatArea, formatBedrooms } from "../data/filters";
+import { formatArea } from "../data/filters";
 
 export function PropertyDetails({
   property,
 }: {
   property: PublicPropertyDetail;
 }) {
+  const t = useTranslations("public.property");
+  const locale = useLocale();
   const facts = [
-    { label: "Property type", value: property.type, icon: "properties" },
-    { label: "Bathrooms", value: property.bathrooms, icon: "bath" },
+    { label: t("type"), value: t(property.type), icon: "properties" },
+    { label: t("bathrooms"), value: property.bathrooms, icon: "bath" },
     {
-      label: "Location",
+      label: t("location"),
       value: `${property.community}, ${property.city}`,
       icon: "location",
     },
     {
-      label: "Property size",
-      value: formatArea(property.areaSqft),
+      label: t("size"),
+      value: formatArea(property.areaSqft, locale),
       icon: "area",
     },
     {
-      label: "Bedrooms",
-      value: formatBedrooms(property.bedrooms),
+      label: t("bedrooms"),
+      value: t("beds", { count: property.bedrooms }),
       icon: "bed",
     },
   ] as const;
@@ -33,7 +36,7 @@ export function PropertyDetails({
       aria-labelledby="property-details-heading"
     >
       <h2 id="property-details-heading" className="display-heading text-3xl">
-        Property details
+        {t("details")}
       </h2>
       <dl className="property-detail-information-grid">
         {facts.map((fact) => (
@@ -42,13 +45,7 @@ export function PropertyDetails({
               <Icon name={fact.icon} />
               {fact.label}
             </dt>
-            <dd
-              className={
-                fact.label === "Property type" ? "capitalize" : undefined
-              }
-            >
-              {fact.value}
-            </dd>
+            <dd>{fact.value}</dd>
           </div>
         ))}
       </dl>

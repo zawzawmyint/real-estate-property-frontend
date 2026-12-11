@@ -1,3 +1,4 @@
+import { useCrmCopy } from "@/i18n/crm-copy";
 import { Suspense } from "react";
 import { requireStaffSession } from "@/lib/auth/server";
 import { SessionServiceError } from "@/lib/auth/transport";
@@ -14,17 +15,18 @@ export async function getAccountSession() {
 }
 
 export function StaffAccountRegion({ compact = false }: { compact?: boolean }) {
+  const copy = useCrmCopy();
   return (
     <Suspense
       fallback={
         <div
           role="status"
-          aria-label="Checking staff account"
+          aria-label={copy("Checking staff account")}
           className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground"
         >
           <Spinner className="size-5 shrink-0" />
           <span className={compact ? "sr-only" : undefined}>
-            Checking account…
+            {copy("Checking account…")}
           </span>
         </div>
       }

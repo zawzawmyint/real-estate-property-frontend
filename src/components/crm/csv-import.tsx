@@ -1,4 +1,8 @@
 "use client";
+import { useCrmCopy, crmValidationMessage } from "@/i18n/crm-copy";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { Link } from "@/i18n/navigation";
+import { csvImportError } from "./csv-import-copy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DataColumn } from "./data-table";
 import { DataTable } from "./data-table";
@@ -51,7 +55,7 @@ export function CsvImport<P extends Preview>({
   completionHref,
   completionLabel,
   maxBytes = 1048576,
-  itemLabels = { singular: "record", plural: "records" },
+  itemLabels,
   renderWarnings,
   requiresAcknowledgement,
   recoverLegacy,
@@ -66,8 +70,10 @@ export function CsvImport<P extends Preview>({
     acknowledged: boolean,
   ) => Promise<Outcome<{ createdCount: number }>>;
   completionHref: string;
+  /** Localized link text supplied by the owning feature. */
   completionLabel: string;
   maxBytes?: number;
+  /** Localized nouns supplied by the owning feature. */
   itemLabels?: { singular: string; plural: string };
   renderWarnings?: (
     preview: P,
@@ -81,6 +87,11 @@ export function CsvImport<P extends Preview>({
     identity: PendingImport,
   ) => Promise<Outcome<{ createdCount: number }>>;
 }) {
+  const t = useCrmCopy();
+  const recordLabels = itemLabels ?? {
+    singular: t("record"),
+    plural: t("records"),
+  };
   const ready = useClientReady();
   const [file, setFile] = useState<File | null>(null),
     [preview, setPreview] = useState<P | null>(null),
@@ -94,6 +105,7 @@ export function CsvImport<P extends Preview>({
     [uncertain, setUncertain] = useState(false),
     [confirmRisk, setConfirmRisk] = useState(false);
   const [acknowledgedWarnings, setAcknowledgedWarnings] = useState(false);
+  const [recoveryRequired, setRecoveryRequired] = useState(true);
   const riskAction = useRef<"preview" | "commit">("commit");
   const definiteNoWrite = useRef(false);
   const pending = useRef<PendingImport | null>(null),
@@ -101,6 +113,11 @@ export function CsvImport<P extends Preview>({
     guard = useRef(false),
     generation = useRef(0),
     input = useRef<HTMLInputElement>(null);
+  useLocaleNavigationGuard({
+    dirty: file !== null,
+    pending: busy,
+    uncertain: uncertain || recoveryRequired,
+  });
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -109,6 +126,7 @@ export function CsvImport<P extends Preview>({
         const recovered = recoverPending(sessionStorage.getItem(storageKey));
         pending.current = recovered.pending;
         risk.current = recovered.risk;
+        setRecoveryRequired(Boolean(recovered.pending) || recovered.risk);
         if (recovered.pending)
           setWarning(
             "An earlier import needs confirmation. Select the same file and preview it to recover safely.",
@@ -139,6 +157,7 @@ export function CsvImport<P extends Preview>({
     }
     pending.current = null;
     risk.current = false;
+    setRecoveryRequired(false);
     setFile(null);
     setPreview(null);
     setIssues([]);
@@ -167,7 +186,7 @@ export function CsvImport<P extends Preview>({
           finish(recovered.data.createdCount);
           return;
         }
-        setMessage(recovered.error.message);
+        setMessage(csvImportError(recovered.error.code));
         setUncertain(Boolean(recovered.error.uncertain));
         if (
           [
@@ -194,8 +213,10 @@ export function CsvImport<P extends Preview>({
         setIssueCount(result.data.issueCount);
       } else {
         setPreview(null);
-        setMessage(result.error.message);
-        setFileError(result.error.fieldErrors?.file?.[0]);
+        setMessage(csvImportError(result.error.code));
+        setFileError(
+          crmValidationMessage(t, result.error.fieldErrors?.file?.[0]),
+        );
       }
     } catch {
       setMessage("The preview could not be loaded. Try again.");
@@ -228,6 +249,7 @@ export function CsvImport<P extends Preview>({
     }
     guard.current = true;
     pending.current = identity;
+    setRecoveryRequired(true);
     definiteNoWrite.current = false;
     setConfirmRisk(false);
     setBusy(true);
@@ -249,8 +271,9 @@ export function CsvImport<P extends Preview>({
       if (result.ok) {
         finish(result.data.createdCount);
       } else {
-        setMessage(result.error.message);
+        setMessage(csvImportError(result.error.code));
         setUncertain(uncertain || Boolean(result.error.uncertain));
+        setRecoveryRequired(uncertain || Boolean(result.error.uncertain));
         if (result.error.code === "IMPORT_DUPLICATE_REVIEW_REQUIRED") {
           definiteNoWrite.current = !uncertain;
           setPreview(null);
@@ -279,22 +302,22 @@ export function CsvImport<P extends Preview>({
     <div className="min-w-0 space-y-6">
       {warning && (
         <Alert>
-          <AlertDescription>{warning}</AlertDescription>
+          <AlertDescription>{t(warning)}</AlertDescription>
         </Alert>
       )}
       {complete !== null ? (
         <section role="status" className="space-y-3">
-          <h2 className="text-xl font-semibold">Import complete</h2>
+          <h2 className="text-xl font-semibold">{t("Import complete")}</h2>
           <p>
-            {complete}{" "}
-            {complete === 1
-              ? `${itemLabels.singular} created`
-              : `${itemLabels.plural} created`}
-            .
+            {t("{count} {items} created.", {
+              count: complete,
+              items:
+                complete === 1 ? recordLabels.singular : recordLabels.plural,
+            })}
           </p>
-          <a href={completionHref} className="underline">
+          <Link href={completionHref} className="underline">
             {completionLabel}
-          </a>
+          </Link>
         </section>
       ) : (
         <>
@@ -315,7 +338,7 @@ export function CsvImport<P extends Preview>({
               }}
               error={
                 file && file.size > maxBytes
-                  ? "Choose a CSV up to 1 MiB."
+                  ? t("Choose a CSV up to 1 MiB.")
                   : fileError
               }
             />
@@ -323,57 +346,69 @@ export function CsvImport<P extends Preview>({
               disabled={!ready || busy || !file || file.size > maxBytes}
               onClick={() => void runPreview()}
             >
-              Preview CSV
+              {t("Preview CSV")}
             </Button>
           </div>
           <div role="status" aria-live="polite">
             {busy
               ? preview
-                ? "Confirming import…"
-                : "Validating CSV…"
+                ? t("Confirming import…")
+                : t("Validating CSV…")
               : preview
-                ? `${preview.validRows} of ${preview.totalRows} rows valid.`
+                ? t("{valid} of {total} rows valid.", {
+                    valid: preview.validRows,
+                    total: preview.totalRows,
+                  })
                 : ""}
           </div>
           {message && (
             <Alert variant="destructive">
-              <AlertDescription>{message}</AlertDescription>
+              <AlertDescription>{t(message)}</AlertDescription>
             </Alert>
           )}
           {issueCount > 0 && (
             <Alert variant="destructive">
               <AlertDescription>
                 <p>
-                  {issueCount} {issueCount === 1 ? "issue" : "issues"}. No
-                  records will be imported. Fix every invalid row and preview
-                  again.
+                  {t(
+                    "{count} issues. No records will be imported. Fix every invalid row and preview again.",
+                    { count: issueCount },
+                  )}
                 </p>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
+                <ul className="mt-2 list-disc space-y-1 ps-5">
                   {issues.map((issue, index) => (
                     <li key={index}>
-                      Row {issue.rowNumber}, {issue.column}: {issue.message}
+                      {t("Row {row}", { row: issue.rowNumber })},{" "}
+                      <bdi>{issue.column}</bdi>:{" "}
+                      {crmValidationMessage(t, issue.message)}
                     </li>
                   ))}
                 </ul>
                 {issueCount > issues.length && (
-                  <p>Showing the first {issues.length} issues.</p>
+                  <p>
+                    {t("Showing the first {count} issues.", {
+                      count: issues.length,
+                    })}
+                  </p>
                 )}
               </AlertDescription>
             </Alert>
           )}
           {preview && (
             <section className="min-w-0 space-y-4">
-              <h2 className="text-xl font-semibold">CSV preview</h2>
+              <h2 className="text-xl font-semibold">{t("CSV preview")}</h2>
               <p className="text-sm text-muted-foreground">
-                Showing {preview.previewRows.length} of {preview.totalRows}{" "}
-                rows. All rows are validated.
+                {t("Showing {shown} of {total} rows. All rows are validated.", {
+                  shown: preview.previewRows.length,
+                  total: preview.totalRows,
+                })}
               </p>
               <DataTable
                 rows={preview.previewRows}
                 columns={columns}
                 getRowKey={(row) => row.rowNumber}
-                label="CSV preview"
-                empty={<p>No data rows.</p>}
+                label={t("CSV preview")}
+                empty={<p>{t("No data rows.")}</p>}
               />
               {renderWarnings?.(
                 preview,
@@ -394,8 +429,14 @@ export function CsvImport<P extends Preview>({
                     onClick={() => void runCommit()}
                   >
                     {uncertain
-                      ? "Retry confirmation"
-                      : `Import ${preview.totalRows} ${preview.totalRows === 1 ? itemLabels.singular : itemLabels.plural}`}
+                      ? t("Retry confirmation")
+                      : t("Import {count} {items}", {
+                          count: preview.totalRows,
+                          items:
+                            preview.totalRows === 1
+                              ? recordLabels.singular
+                              : recordLabels.plural,
+                        })}
                   </Button>
                 </div>
               )}
@@ -405,21 +446,22 @@ export function CsvImport<P extends Preview>({
       )}
       <Dialog open={confirmRisk} onOpenChange={setConfirmRisk}>
         <DialogContent>
-          <DialogTitle>Start another import?</DialogTitle>
+          <DialogTitle>{t("Start another import?")}</DialogTitle>
           <DialogDescription>
-            A previous import may have completed. Starting another batch can
-            create duplicates. Check existing records first. Continue only if
-            you accept that risk.
+            {t(
+              "A previous import may have completed. Starting another batch can create duplicates. Check existing records first. Continue only if you accept that risk.",
+            )}
           </DialogDescription>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmRisk(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               onClick={() => {
                 if (riskAction.current === "preview") {
                   pending.current = null;
                   risk.current = false;
+                  setRecoveryRequired(false);
                   definiteNoWrite.current = false;
                   try {
                     sessionStorage.removeItem(storageKey);
@@ -431,7 +473,7 @@ export function CsvImport<P extends Preview>({
                 } else void runCommit(true);
               }}
             >
-              I understand, start new batch
+              {t("I understand, start new batch")}
             </Button>
           </DialogFooter>
         </DialogContent>

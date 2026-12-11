@@ -8,6 +8,7 @@ import {
   PaginationEllipsis,
 } from "@/components/ui/pagination";
 import { getCollectionPageRange } from "./collection-page-range";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 export function CollectionPagination({
   page,
@@ -24,12 +25,17 @@ export function CollectionPagination({
   showTotal?: boolean;
   variant?: "default" | "workspace";
 }) {
+  const t = useCrmCopy();
   if (variant === "workspace") {
     const range = getCollectionPageRange(page, pageSize, total);
     return (
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
         <p className="text-sm text-muted-foreground">
-          {`Showing ${range.start}–${range.end} of ${total}`}
+          {t("Showing {start}–{end} of {total}", {
+            start: range.start,
+            end: range.end,
+            total,
+          })}
         </p>
         <Pagination className="mx-0 w-auto max-w-full">
           <PaginationContent className="flex-wrap gap-1">
@@ -48,7 +54,7 @@ export function CollectionPagination({
                   <PaginationLink
                     href={href(item)}
                     isActive={item === range.page}
-                    aria-label={`Page ${item}`}
+                    aria-label={t("Page {page}", { page: item })}
                     className={
                       item === range.page
                         ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
@@ -63,7 +69,7 @@ export function CollectionPagination({
             {range.page > range.totalPages && (
               <PaginationItem>
                 <span aria-current="page" className="px-3 text-sm">
-                  {`Page ${range.page}`}
+                  {t("Page {page}", { page: range.page })}
                 </span>
               </PaginationItem>
             )}
@@ -91,7 +97,7 @@ export function CollectionPagination({
         {!showTotal && (
           <PaginationItem>
             <span aria-current="page" className="px-4 text-sm">
-              Page {page}
+              {t("Page {page}", { page })}
             </span>
           </PaginationItem>
         )}
@@ -106,7 +112,10 @@ export function CollectionPagination({
   return showTotal ? (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <p className="text-xs text-muted-foreground">
-        Page {page} of {Math.max(1, Math.ceil(total / pageSize))}
+        {t("Page {page} of {pages}", {
+          page,
+          pages: Math.max(1, Math.ceil(total / pageSize)),
+        })}
       </p>
       {navigation}
     </div>

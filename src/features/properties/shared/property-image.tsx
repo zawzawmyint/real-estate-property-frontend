@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { type PropertyPhoto } from "../data/types";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ function PropertyImageContent({
   priority = false,
   fit = "cover",
 }: PropertyImageProps) {
+  const t = useTranslations("public.propertyImage");
   const [status, setStatus] = useState<"loading" | "loaded" | "unavailable">(
     "loading",
   );
@@ -44,7 +46,7 @@ function PropertyImageContent({
       {status === "unavailable" ? (
         <div
           role={alt ? "img" : undefined}
-          aria-label={alt ? `${alt}. Photo unavailable` : undefined}
+          aria-label={alt ? t("unavailableNamed", { alt }) : undefined}
           aria-hidden={alt ? undefined : true}
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-2 text-center text-muted-foreground"
         >

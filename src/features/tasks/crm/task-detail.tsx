@@ -1,7 +1,9 @@
 "use client";
-import Link from "next/link";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
+import { Link } from "@/i18n/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,6 +18,9 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { normalizeNumericInput } from "@/i18n/numbers";
+import { schedulingError } from "../data/presentation-errors";
 import { useClientReady } from "@/lib/use-client-ready";
 import { getLead } from "@/features/leads/data/queries";
 import { stageLabels } from "@/features/leads/data/input";
@@ -46,6 +51,7 @@ export function TaskDetail({
   initial: TaskEnvelope;
   initialLead: LeadDetail;
 }) {
+  const copy = useCrmCopy();
   const [task, setTask] = useState(initial.task);
   const [lead, setLead] = useState(initialLead);
   const [asOf, setAsOf] = useState(initial.asOf);
@@ -67,15 +73,19 @@ export function TaskDetail({
     resolver: zodResolver(taskFormSchema(task.dueAt)),
     defaultValues: fields(task),
   });
+  useLocaleNavigationGuard({
+    pending: pending || form.formState.isSubmitting,
+    uncertain: review || conflicts.length > 0,
+  });
   const eligibility = taskEligibility(lead);
   const dirtyFields = form.formState.dirtyFields;
   const mutationBlocked = review || conflicts.length > 0;
   const history: [string, string][] = [
-    ["Created", task.createdAt],
-    ["Last changed", task.updatedAt],
+    [copy("Created"), task.createdAt],
+    [copy("Last changed"), task.updatedAt],
   ];
-  if (task.completedAt) history.push(["Completed", task.completedAt]);
-  if (task.cancelledAt) history.push(["Cancelled", task.cancelledAt]);
+  if (task.completedAt) history.push([copy("Completed"), task.completedAt]);
+  if (task.cancelledAt) history.push([copy("Cancelled"), task.cancelledAt]);
   useDirtyForm(editing && form.formState.isDirty && !denied);
   const readError = useCallback(
     (error: unknown) => {
@@ -87,10 +97,12 @@ export function TaskDetail({
         form.reset({ title: "", notes: "", date: "", time: "" });
       } else
         setMessage(
-          "The latest task context could not be loaded. Try refreshing again.",
+          copy(
+            "The latest task context could not be loaded. Try refreshing again.",
+          ),
         );
     },
-    [router, form],
+    [router, form, copy],
   );
   const refresh = useCallback(
     async (accept = false) => {
@@ -110,7 +122,9 @@ export function TaskDetail({
         ) {
           setReview(true);
           setMessage(
-            "This task or its lead changed. Your draft is preserved. Load the latest task for review before saving.",
+            copy(
+              "This task or its lead changed. Your draft is preserved. Load the latest task for review before saving.",
+            ),
           );
         } else {
           setTask(fresh.task);
@@ -130,6 +144,7 @@ export function TaskDetail({
                 fresh.task,
                 draft,
                 dirty,
+                copy,
               );
               form.reset(fields(fresh.task));
               for (const name of ["title", "notes", "date", "time"] as const)
@@ -139,7 +154,9 @@ export function TaskDetail({
             }
             setReview(false);
             setMessage(
-              "Latest task and lead loaded. Review the current details and your preserved draft before making another change.",
+              copy(
+                "Latest task and lead loaded. Review the current details and your preserved draft before making another change.",
+              ),
             );
           } else setMessage("");
         }
@@ -161,6 +178,7 @@ export function TaskDetail({
       task.version,
       form,
       dirtyFields,
+      copy,
     ],
   );
   const background = useCallback(() => {
@@ -178,7 +196,7 @@ export function TaskDetail({
       setConflicts([]);
       setConfirm(false);
       setMessage("");
-      setAnnouncement("Task saved.");
+      setAnnouncement(copy("Task saved."));
       startTransition(() => router.refresh());
       return;
     }
@@ -192,7 +210,7 @@ export function TaskDetail({
       form.reset({ title: "", notes: "", date: "", time: "" });
       return;
     }
-    setMessage(result.error.message);
+    setMessage(schedulingError(copy, result.error));
     if (result.error.uncertain || result.error.status === 409) setReview(true);
     setConfirm(false);
   }
@@ -211,7 +229,9 @@ export function TaskDetail({
       } catch {
         setReview(true);
         setMessage(
-          "The update could not be confirmed. Load the latest task for review before making another change.",
+          copy(
+            "The update could not be confirmed. Load the latest task for review before making another change.",
+          ),
         );
       } finally {
         guard.current = false;
@@ -241,7 +261,9 @@ export function TaskDetail({
         setReview(true);
         setConfirm(false);
         setMessage(
-          "The task status could not be confirmed. Load the latest task for review before another change.",
+          copy(
+            "The task status could not be confirmed. Load the latest task for review before another change.",
+          ),
         );
       } finally {
         guard.current = false;
@@ -253,9 +275,9 @@ export function TaskDetail({
       <main id="main-content" className="min-w-0 flex-1 px-4 py-8 sm:px-8">
         <Alert>
           <AlertDescription>
-            This task is no longer available to your account.{" "}
+            {copy("This task is no longer available to your account.")}{" "}
             <Link href="/crm/tasks" className="underline">
-              Back to tasks
+              {copy("Back to tasks")}
             </Link>
           </AlertDescription>
         </Alert>
@@ -267,7 +289,7 @@ export function TaskDetail({
         href="/crm/tasks"
         className="mb-5 inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-primary"
       >
-        ← Back to tasks
+        {copy("← Back to tasks")}
       </Link>
       <div className="mb-3">
         <TaskState task={task} />
@@ -277,7 +299,7 @@ export function TaskDetail({
         title={task.title}
         description={
           <>
-            Follow-up for{" "}
+            {copy("Follow-up for")}{" "}
             <Link
               href={`/crm/leads/${lead.id}`}
               className="text-primary underline"
@@ -292,7 +314,7 @@ export function TaskDetail({
             disabled={!ready || refreshing || pending}
             onClick={() => void refresh()}
           >
-            Refresh task
+            {copy("Refresh task")}
           </Button>
         }
       />
@@ -311,20 +333,23 @@ export function TaskDetail({
             disabled={pending || refreshing}
             onClick={() => void refresh(true)}
           >
-            Load latest task for review
+            {copy("Load latest task for review")}
           </Button>
         </div>
       )}
       {conflicts.length > 0 && (
         <section
-          aria-label="Resolve task changes"
+          aria-label={copy("Resolve task changes")}
           className="mb-6 space-y-5 rounded-xl border border-primary/30 bg-card p-4 sm:p-6"
         >
           <div>
-            <h2 className="font-semibold">Review overlapping changes</h2>
+            <h2 className="font-semibold">
+              {copy("Review overlapping changes")}
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              These fields changed in both the saved task and your draft. Saving
-              stays blocked until you choose which values to keep.
+              {copy(
+                "These fields changed in both the saved task and your draft. Saving stays blocked until you choose which values to keep.",
+              )}
             </p>
           </div>
           {conflicts.map((conflict) => (
@@ -332,20 +357,22 @@ export function TaskDetail({
               key={conflict.field}
               className="space-y-3 border-t border-border pt-4"
             >
-              <h3 className="text-sm font-semibold">{conflict.label}</h3>
+              <h3 className="text-sm font-semibold">{copy(conflict.label)}</h3>
               <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2">
                 <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">
-                    Latest saved
+                    {copy("Latest saved")}
                   </dt>
                   <dd className="mt-2 break-words whitespace-pre-wrap">
-                    {conflict.saved || "No notes"}
+                    {conflict.saved || copy("No notes")}
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">Your draft</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    {copy("Your draft")}
+                  </dt>
                   <dd className="mt-2 break-words whitespace-pre-wrap">
-                    {conflict.draft || "No notes"}
+                    {conflict.draft || copy("No notes")}
                   </dd>
                 </div>
               </dl>
@@ -358,11 +385,13 @@ export function TaskDetail({
                 editBaseline.current = task;
                 setConflicts([]);
                 setMessage(
-                  "Your draft is kept. Review the merged fields, then save changes.",
+                  copy(
+                    "Your draft is kept. Review the merged fields, then save changes.",
+                  ),
                 );
               }}
             >
-              Keep my draft and continue
+              {copy("Keep my draft and continue")}
             </Button>
             <Button
               variant="outline"
@@ -380,11 +409,13 @@ export function TaskDetail({
                 editBaseline.current = task;
                 setConflicts([]);
                 setMessage(
-                  "Latest saved values restored for overlapping fields. Your other changes are preserved.",
+                  copy(
+                    "Latest saved values restored for overlapping fields. Your other changes are preserved.",
+                  ),
                 );
               }}
             >
-              Use latest saved values
+              {copy("Use latest saved values")}
             </Button>
           </div>
         </section>
@@ -392,7 +423,7 @@ export function TaskDetail({
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
         <section
           className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6"
-          aria-label="Task details"
+          aria-label={copy("Task details")}
         >
           {editing ? (
             <form
@@ -414,7 +445,12 @@ export function TaskDetail({
                 setMessage("");
                 const native = new FormData(event.currentTarget);
                 for (const name of ["title", "notes", "date", "time"] as const)
-                  form.setValue(name, String(native.get(name) || ""));
+                  form.setValue(
+                    name,
+                    ["date", "time", "start", "end"].includes(name)
+                      ? normalizeNumericInput(String(native.get(name) || ""))
+                      : String(native.get(name) || ""),
+                  );
                 await form.handleSubmit(save, () => {
                   guard.current = false;
                 })(event);
@@ -422,11 +458,12 @@ export function TaskDetail({
             >
               <div>
                 <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-                  Edit follow-up
+                  {copy("Edit follow-up")}
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Keep the current due time to update an overdue task’s title or
-                  notes.
+                  {copy(
+                    "Keep the current due time to update an overdue task’s title or notes.",
+                  )}
                 </p>
               </div>
               <TaskFields
@@ -442,15 +479,16 @@ export function TaskDetail({
               {eligibility && (
                 <Alert>
                   <AlertDescription>
-                    {eligibility} You can still complete or cancel an open task.
+                    {copy(eligibility)}{" "}
+                    {copy("You can still complete or cancel an open task.")}
                   </AlertDescription>
                 </Alert>
               )}
               <div className="flex flex-wrap gap-3 border-t border-border pt-5">
                 <SubmitButton
                   pending={pending}
-                  label="Save changes"
-                  pendingLabel="Saving changes…"
+                  label={copy("Save changes")}
+                  pendingLabel={copy("Saving changes…")}
                   disabled={
                     !ready ||
                     mutationBlocked ||
@@ -469,7 +507,7 @@ export function TaskDetail({
                     form.reset(fields(task));
                   }}
                 >
-                  Discard changes
+                  {copy("Discard changes")}
                 </Button>
               </div>
             </form>
@@ -478,7 +516,7 @@ export function TaskDetail({
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
                 <div>
                   <h2 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-                    Due · Dubai
+                    {copy("Due · Dubai")}
                   </h2>
                   <p
                     className={`mt-3 text-xl font-semibold ${task.isOverdue ? "text-destructive" : ""}`}
@@ -517,14 +555,14 @@ export function TaskDetail({
                       }
                     }}
                   >
-                    Edit task
+                    {copy("Edit task")}
                   </Button>
                 )}
               </div>
               <div className="py-6">
-                <h2 className="mb-3 font-semibold">Notes</h2>
+                <h2 className="mb-3 font-semibold">{copy("Notes")}</h2>
                 <p className="text-sm leading-7 break-words whitespace-pre-wrap">
-                  {task.notes || "No notes added."}
+                  {task.notes || copy("No notes added.")}
                 </p>
               </div>
               {task.status === "open" && (
@@ -532,8 +570,8 @@ export function TaskDetail({
                   {eligibility && (
                     <Alert>
                       <AlertDescription>
-                        {eligibility} You can still complete or cancel this
-                        task.
+                        {copy(eligibility)}{" "}
+                        {copy("You can still complete or cancel this task.")}
                       </AlertDescription>
                     </Alert>
                   )}
@@ -544,7 +582,7 @@ export function TaskDetail({
                       }
                       onClick={() => transition("completed")}
                     >
-                      {pending ? "Saving…" : "Mark complete"}
+                      {pending ? copy("Saving…") : copy("Mark complete")}
                     </Button>
                     <Button
                       variant="outline"
@@ -553,7 +591,7 @@ export function TaskDetail({
                       }
                       onClick={() => setConfirm(true)}
                     >
-                      Cancel task
+                      {copy("Cancel task")}
                     </Button>
                   </div>
                 </div>
@@ -563,10 +601,12 @@ export function TaskDetail({
         </section>
         <aside className="min-w-0 space-y-6">
           <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-            <h2 className="font-semibold">Lead & responsibility</h2>
+            <h2 className="font-semibold">{copy("Lead & responsibility")}</h2>
             <dl className="mt-5 space-y-5 text-sm">
               <div>
-                <dt className="text-xs text-muted-foreground">Lead</dt>
+                <dt className="text-xs text-muted-foreground">
+                  {copy("Lead")}
+                </dt>
                 <dd className="mt-1 font-medium break-words">
                   <Link
                     href={`/crm/leads/${lead.id}`}
@@ -577,27 +617,34 @@ export function TaskDetail({
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Current Agent</dt>
+                <dt className="text-xs text-muted-foreground">
+                  {copy("Current Agent")}
+                </dt>
                 <dd className="mt-1 break-words">
-                  {lead.assignedAgent?.name || "Unassigned"}
+                  {lead.assignedAgent?.name || copy("Unassigned")}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Lead stage</dt>
-                <dd className="mt-1 capitalize">{stageLabels[lead.stage]}</dd>
+                <dt className="text-xs text-muted-foreground">
+                  {copy("Lead stage")}
+                </dt>
+                <dd className="mt-1 capitalize">
+                  {copy(stageLabels[lead.stage])}
+                </dd>
               </div>
             </dl>
             <p className="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-              Responsibility follows the lead’s current assignment. Task status
-              and lead stage are managed independently.
+              {copy(
+                "Responsibility follows the lead’s current assignment. Task status and lead stage are managed independently.",
+              )}
             </p>
           </section>
           <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-            <h2 className="font-semibold">Task history</h2>
+            <h2 className="font-semibold">{copy("Task history")}</h2>
             <dl className="mt-5 space-y-4 text-xs">
               {history.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
+                <div key={copy(label)}>
+                  <dt className="text-muted-foreground">{copy(label)}</dt>
                   <dd className="mt-1">
                     <TaskDate value={value} />
                   </dd>
@@ -605,28 +652,30 @@ export function TaskDetail({
               ))}
             </dl>
             <p className="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-              Updated <TaskDate value={asOf} /> · Dubai
+              {copy("Updated")}
+              <TaskDate value={asOf} /> {copy("· Dubai")}
               <br />
-              Refreshes every minute while visible.
+              {copy("Refreshes every minute while visible.")}
             </p>
           </section>
         </aside>
       </div>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
-          <DialogTitle>Cancel this follow-up?</DialogTitle>
+          <DialogTitle>{copy("Cancel this follow-up?")}</DialogTitle>
           <DialogDescription>
-            The task will stay in the lead’s history as cancelled. This cannot
-            be undone.
+            {copy(
+              "The task will stay in the lead’s history as cancelled. This cannot be undone.",
+            )}
           </DialogDescription>
           <DialogFooter>
             <DialogClose
               render={<Button variant="outline" disabled={pending} />}
             >
-              Keep task
+              {copy("Keep task")}
             </DialogClose>
             <Button disabled={pending} onClick={() => transition("cancelled")}>
-              Confirm cancellation
+              {copy("Confirm cancellation")}
             </Button>
           </DialogFooter>
         </DialogContent>

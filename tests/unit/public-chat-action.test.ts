@@ -89,7 +89,7 @@ it("keeps unsafe source destinations and provider error details out of the UI", 
   const limited = await sendPublicChat("How do I book?");
   expect(limited).toMatchObject({
     ok: false,
-    message: expect.stringMatching(/busy/i),
+    code: "busy",
   });
   expect(JSON.stringify(limited)).not.toContain("provider diagnostic");
 });

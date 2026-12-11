@@ -1,7 +1,8 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button-variants";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Spinner } from "@/components/ui/spinner";
@@ -25,6 +26,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { StaffRole } from "@/lib/auth/roles";
+import { propertyContent } from "../shared/property-content";
 import { type PatchProperty, type StaffProperty } from "../data/types";
 
 export function PropertyLifecycleControls({
@@ -32,7 +34,7 @@ export function PropertyLifecycleControls({
   role,
   pending,
   pendingLabel,
-  uncertainCreate,
+  mutationLocked,
   confirmOpen,
   onConfirmOpenChange,
   onSaveIntent,
@@ -45,7 +47,7 @@ export function PropertyLifecycleControls({
   role: StaffRole;
   pending: boolean;
   pendingLabel?: string;
-  uncertainCreate: boolean;
+  mutationLocked: boolean;
   confirmOpen: boolean;
   onConfirmOpenChange: (open: boolean) => void;
   onSaveIntent: () => void;
@@ -54,32 +56,38 @@ export function PropertyLifecycleControls({
   onDelete: () => Promise<void>;
   onReload: () => Promise<void>;
 }) {
+  const locale = useLocale();
+  const title =
+    property && propertyContent(property.title, property.titleAr, locale);
   const archived = property?.publishingState === "archived";
+  const t = useTranslations("public.propertyLifecycle");
+  const progress = useTranslations("public.propertyForm");
 
   return (
     <Card className="xl:sticky xl:top-6">
       <CardContent className="space-y-5">
-        <h2 className="font-semibold">Publishing</h2>
+        <h2 className="font-semibold">{t("heading")}</h2>
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline">
-            {property?.publishingState ?? "draft"}
+            {t(property?.publishingState ?? "draft")}
           </Badge>
-          {property && <Badge variant="outline">{property.availability}</Badge>}
+          {property && (
+            <Badge variant="outline">{t(property.availability)}</Badge>
+          )}
         </div>
         {property?.publishingState === "published" && (
           <p className="text-sm leading-6 text-muted-foreground">
-            Saving changes updates the public listing immediately. There is no
-            separate unpublished revision.
+            {t("publishedHelp")}
           </p>
         )}
         {!archived && (
           <>
             <SubmitButton
               className="w-full"
-              pending={pending && pendingLabel === "Saving…"}
-              disabled={pending || uncertainCreate}
-              label={property ? "Save changes" : "Save draft"}
-              pendingLabel="Saving…"
+              pending={pending && pendingLabel === progress("saving")}
+              disabled={pending || mutationLocked}
+              label={property ? t("save") : t("saveDraft")}
+              pendingLabel={progress("saving")}
               onClick={onSaveIntent}
             />
             {property &&
@@ -88,41 +96,41 @@ export function PropertyLifecycleControls({
                   className="w-full"
                   type="submit"
                   variant="outline"
-                  disabled={pending}
+                  disabled={pending || mutationLocked}
                   onClick={onPublishIntent}
                 >
-                  {pending && pendingLabel === "Publishing…" && (
+                  {pending && pendingLabel === progress("publishing") && (
                     <Spinner className="size-5 text-primary" />
                   )}
-                  {pending && pendingLabel === "Publishing…"
+                  {pending && pendingLabel === progress("publishing")
                     ? pendingLabel
-                    : "Publish"}
+                    : t("publish")}
                 </Button>
               ) : (
                 <Button
                   className="w-full"
                   type="button"
                   variant="outline"
-                  disabled={pending}
+                  disabled={pending || mutationLocked}
                   onClick={() =>
                     void onTransition(
                       { publishingState: "draft" },
-                      "Property returned to draft.",
+                      t("drafted"),
                     )
                   }
                 >
-                  Unpublish
+                  {t("unpublish")}
                 </Button>
               ))}
             {property && (
               <Field>
                 <FieldLabel htmlFor="property-availability">
-                  Availability
+                  {t("availability")}
                 </FieldLabel>
                 <NativeSelect
                   id="property-availability"
                   className="w-full"
-                  disabled={pending}
+                  disabled={pending || mutationLocked}
                   value={property.availability}
                   onChange={(event) =>
                     void onTransition(
@@ -130,17 +138,17 @@ export function PropertyLifecycleControls({
                         availability: event.target
                           .value as StaffProperty["availability"],
                       },
-                      "Availability saved.",
+                      t("availabilitySaved"),
                     )
                   }
                 >
                   <NativeSelectOption value="available">
-                    Available
+                    {t("available")}
                   </NativeSelectOption>
                   <NativeSelectOption
                     value={property.purpose === "sale" ? "sold" : "rented"}
                   >
-                    {property.purpose === "sale" ? "Sold" : "Rented"}
+                    {property.purpose === "sale" ? t("sold") : t("rented")}
                   </NativeSelectOption>
                 </NativeSelect>
               </Field>
@@ -154,30 +162,27 @@ export function PropertyLifecycleControls({
                 className="w-full"
                 type="button"
                 variant="outline"
-                disabled={pending}
+                disabled={pending || mutationLocked}
                 onClick={() =>
-                  void onTransition(
-                    { publishingState: "draft" },
-                    "Property restored to draft.",
-                  )
+                  void onTransition({ publishingState: "draft" }, t("restored"))
                 }
               >
-                Restore to draft
+                {t("restore")}
               </Button>
             ) : (
               <Button
                 className="w-full"
                 type="button"
                 variant="outline"
-                disabled={pending}
+                disabled={pending || mutationLocked}
                 onClick={() =>
                   void onTransition(
                     { publishingState: "archived" },
-                    "Property archived.",
+                    t("archivedDone"),
                   )
                 }
               >
-                Archive
+                {t("archive")}
               </Button>
             )}
             {archived && role === "admin" && (
@@ -190,44 +195,50 @@ export function PropertyLifecycleControls({
                     <Button
                       className="w-full"
                       variant="destructive"
-                      disabled={pending}
+                      disabled={pending || mutationLocked}
                     />
                   }
                 >
-                  Delete property
+                  {t("delete")}
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
-                      Delete {property.title}?
+                      {t.rich("deleteNamed", {
+                        title: title?.text ?? "",
+                        property: (chunks) => (
+                          <bdi lang={title?.lang} dir={title?.dir}>
+                            {chunks}
+                          </bdi>
+                        ),
+                      })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                      This permanently deletes this archived property and its
-                      photo records. This cannot be undone.
+                      {t("deleteHelp")}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel disabled={pending}>
-                      Cancel
+                    <AlertDialogCancel disabled={pending || mutationLocked}>
+                      {t("cancel")}
                     </AlertDialogCancel>
                     <AlertDialogAction
                       variant="destructive"
-                      disabled={pending}
+                      disabled={pending || mutationLocked}
                       aria-busy={
-                        pending && pendingLabel === "Deleting property…"
+                        pending && pendingLabel === progress("deleting")
                       }
                       onClick={() => void onDelete()}
                     >
-                      {pending && pendingLabel === "Deleting property…" && (
+                      {pending && pendingLabel === progress("deleting") && (
                         <Spinner className="size-5" />
                       )}
-                      {pending && pendingLabel === "Deleting property…"
+                      {pending && pendingLabel === progress("deleting")
                         ? pendingLabel
-                        : "Permanently delete"}
+                        : t("deleteConfirm")}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                   <p role="status" className="text-sm text-muted-foreground">
-                    {pending && pendingLabel === "Deleting property…"
+                    {pending && pendingLabel === progress("deleting")
                       ? pendingLabel
                       : ""}
                   </p>
@@ -242,7 +253,7 @@ export function PropertyLifecycleControls({
               href={`/properties/${property.id}`}
               className={buttonVariants({ variant: "outline" })}
             >
-              View public listing ↗
+              {t("viewPublic")}
               <NavigationPending />
             </Link>
           )}
@@ -250,7 +261,7 @@ export function PropertyLifecycleControls({
           href="/crm/properties"
           className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline"
         >
-          Back to inventory
+          {t("back")}
         </Link>
         {property && (
           <Button
@@ -259,7 +270,7 @@ export function PropertyLifecycleControls({
             disabled={pending}
             onClick={onReload}
           >
-            Reload saved property
+            {t("reload")}
           </Button>
         )}
         <p

@@ -1,8 +1,10 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { buttonVariants } from "@/components/ui/button-variants";
 import { DataTable, type DataColumn } from "@/components/crm/data-table";
 import { CollectionPagination } from "@/components/crm/collection-pagination";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
@@ -28,6 +30,7 @@ export function LeadList({
   filters: LeadFilters;
   manager: boolean;
 }) {
+  const copy = useCrmCopy();
   const [announcement, setAnnouncement] = useState("");
   const query = leadQuery(filters);
   const filtered = Boolean(
@@ -43,8 +46,8 @@ export function LeadList({
   const columns: DataColumn<LeadRow>[] = [
     {
       id: "lead",
-      header: "Lead",
-      className: "min-w-40 max-w-64",
+      header: copy("Lead"),
+      className: "min-w-40 max-w-64 whitespace-normal",
       cell: (lead) => (
         <div className="flex items-start gap-3">
           <Icon name="user" className="mt-0.5 size-4 text-primary" />
@@ -57,18 +60,19 @@ export function LeadList({
             </Link>
             {lead.email && (
               <p className="mt-1 break-all text-xs text-muted-foreground">
-                {lead.email}
+                <bdi dir="ltr">{lead.email}</bdi>
               </p>
             )}
             {lead.phone && (
               <p className="mt-1 break-all text-xs text-muted-foreground">
-                {lead.phone}
+                <bdi dir="ltr">{lead.phone}</bdi>
               </p>
             )}
             {lead.duplicateCount > 0 && (
               <Badge variant="outline" className="mt-2 whitespace-normal">
-                {lead.duplicateCount} possible{" "}
-                {lead.duplicateCount === 1 ? "duplicate" : "duplicates"}
+                {copy("Possible duplicates: {count}", {
+                  count: lead.duplicateCount,
+                })}
               </Badge>
             )}
           </div>
@@ -77,28 +81,28 @@ export function LeadList({
     },
     {
       id: "property",
-      header: "Property / Preference",
-      className: "min-w-40 max-w-60",
+      header: copy("Property / Preference"),
+      className: "min-w-40 max-w-60 whitespace-normal",
       cell: (lead) => (
         <>
-          <p className="break-words">
-            {lead.property?.title || "No property selected"}
+          <p className="max-w-60 break-words">
+            {lead.property?.title || copy("No property selected")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {lead.purpose === "sale" ? "Buy" : "Rent"} ·{" "}
-            {budgetLabel(lead.budgetFils, lead.purpose)}
+            {lead.purpose === "sale" ? copy("Buy") : copy("Rent")} ·{" "}
+            {budgetLabel(lead.budgetFils, lead.purpose, copy)}
           </p>
         </>
       ),
     },
     {
       id: "source",
-      header: "Source",
+      header: copy("Source"),
       cell: (lead) => <SourceBadge source={lead.source} workspace />,
     },
     {
       id: "stage",
-      header: "Stage",
+      header: copy("Stage"),
       cell: (lead) => (
         <div className="flex flex-wrap gap-2">
           <StageBadge stage={lead.stage} workspace />
@@ -110,7 +114,7 @@ export function LeadList({
       ? [
           {
             id: "assignee",
-            header: "Assigned agent",
+            header: copy("Assigned agent"),
             className: "min-w-32 max-w-44 whitespace-normal",
             cell: (lead: LeadRow) => (
               <AssigneeContext lead={lead} manager={manager} />
@@ -120,7 +124,7 @@ export function LeadList({
       : []),
     {
       id: "received",
-      header: "Received",
+      header: copy("Received"),
       className: "whitespace-nowrap text-xs text-muted-foreground",
       cell: (lead) => <LeadDate value={lead.createdAt} />,
     },
@@ -128,7 +132,9 @@ export function LeadList({
       ? [
           {
             id: "assignment",
-            header: <span className="sr-only">Assignment actions</span>,
+            header: (
+              <span className="sr-only">{copy("Assignment actions")}</span>
+            ),
             cell: (lead: LeadRow) => (
               <AssignmentDialog
                 lead={lead}
@@ -143,11 +149,14 @@ export function LeadList({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <p>
-          {result.total} {result.total === 1 ? "lead" : "leads"}
-          {filtered ? " matching filters" : ""}
+          {filtered
+            ? copy("Leads matching filters: {count}", { count: result.total })
+            : copy("Leads: {count}", { count: result.total })}
         </p>
         {manager && result.unassignedCount !== null && (
-          <Badge variant="outline">{result.unassignedCount} unassigned</Badge>
+          <Badge variant="outline">
+            {copy("Unassigned: {count}", { count: result.unassignedCount })}
+          </Badge>
         )}
       </div>
       <p role="status" className="sr-only">
@@ -158,22 +167,22 @@ export function LeadList({
         rows={result.items}
         columns={columns}
         getRowKey={(lead) => lead.id}
-        label="Leads"
+        label={copy("Leads")}
         empty={
           <div className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
             <h2 className="text-xl font-semibold">
               {filtered
-                ? "No leads match your filters."
+                ? copy("No leads match your filters.")
                 : filters.view === "unassigned"
-                  ? "All inquiries have been assigned."
+                  ? copy("All inquiries have been assigned.")
                   : filters.view === "mine"
-                    ? "No leads assigned to you yet."
-                    : "No leads yet."}
+                    ? copy("No leads assigned to you yet.")
+                    : copy("No leads yet.")}
             </h2>
             <p className="mt-3 text-sm text-muted-foreground">
               {filtered
-                ? "Try broadening your search or clearing filters."
-                : "New leads will appear here when they are received."}
+                ? copy("Try broadening your search or clearing filters.")
+                : copy("New leads will appear here when they are received.")}
             </p>
             {filtered && (
               <Link
@@ -187,7 +196,7 @@ export function LeadList({
                   className: "mt-4",
                 })}
               >
-                Clear filters
+                {copy("Clear filters")}
               </Link>
             )}
           </div>
@@ -205,26 +214,27 @@ export function LeadList({
             </div>
             {lead.email && (
               <p className="mt-2 break-all text-sm text-muted-foreground">
-                {lead.email}
+                <bdi dir="ltr">{lead.email}</bdi>
               </p>
             )}
             {lead.phone && (
               <p className="mt-1 break-all text-sm text-muted-foreground">
-                {lead.phone}
+                <bdi dir="ltr">{lead.phone}</bdi>
               </p>
             )}
             <p className="mt-5 break-words text-sm">
               {lead.duplicateCount > 0 && (
                 <Badge variant="outline" className="mb-2 whitespace-normal">
-                  {lead.duplicateCount} possible{" "}
-                  {lead.duplicateCount === 1 ? "duplicate" : "duplicates"}
+                  {copy("Possible duplicates: {count}", {
+                    count: lead.duplicateCount,
+                  })}
                 </Badge>
               )}
-              {lead.property?.title || "No property selected"}
+              {lead.property?.title || copy("No property selected")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {lead.purpose === "sale" ? "Buy" : "Rent"} ·{" "}
-              {budgetLabel(lead.budgetFils, lead.purpose)}
+              {lead.purpose === "sale" ? copy("Buy") : copy("Rent")} ·{" "}
+              {budgetLabel(lead.budgetFils, lead.purpose, copy)}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
               <div className="flex flex-wrap gap-2">

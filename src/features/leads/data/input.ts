@@ -1,3 +1,4 @@
+import { normalizeNumericInput } from "@/i18n/numbers";
 import { z } from "zod";
 import {
   parseAedFilterToFils,
@@ -39,7 +40,7 @@ export const temperatureSchema = z.strictObject({
 });
 const phone = z
   .string()
-  .transform((value) => value.replace(/\s/g, " ").trim())
+  .transform((value) => normalizeNumericInput(value).replace(/\s/g, " ").trim())
   .pipe(
     z
       .string()
@@ -48,11 +49,23 @@ const phone = z
       .regex(/^[+\d ()-]+$/, "Use digits, spaces, +, - or parentheses.")
       .regex(/\d/, "Include at least one digit in the phone number."),
   );
-const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(
+    z
+      .email({ error: "Enter a valid email address." })
+      .max(254, "Keep the email address within 254 characters."),
+  );
 const optional = <T extends z.ZodType<string>>(schema: T) =>
   schema.nullable().optional();
 const contact = {
-  name: z.string().trim().min(1, "Enter a name.").max(120),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter a name.")
+    .max(120, "Keep the name within 120 characters."),
   phone: optional(phone),
   email: optional(email),
 };
@@ -134,6 +147,7 @@ export const noteSchema = z.strictObject({
   body: z.string().trim().min(1, "Write an entry.").max(5000),
 });
 export function budgetToFils(value: string) {
+  value = normalizeNumericInput(value);
   if (!value.trim()) return null;
   if (!/^\d+(\.\d{1,2})?$/.test(value))
     throw new Error("Use at most two decimal places.");
@@ -177,18 +191,22 @@ export const inquiryFormSchema = z
   .superRefine(requireContact);
 export type LeadFormValues = z.infer<typeof leadFormSchema>;
 export type InquiryValues = z.infer<typeof inquiryFormSchema>;
+const agencyInquiryPurpose = z.enum(["sale", "rent"], {
+  error: "Choose whether you are looking to buy or rent.",
+});
 export const agencyInquiryFormSchema = z
   .object({
     name: contact.name,
     phone: blankPhone,
     email: blankEmail,
-    purpose: z.enum(["sale", "rent"], {
-      error: "Choose whether you are looking to buy or rent.",
-    }),
+    purpose: z
+      .union([z.literal(""), agencyInquiryPurpose])
+      .pipe(agencyInquiryPurpose),
     message: z.string().trim().min(1, "Tell us how we can help.").max(2000),
   })
   .superRefine(requireContact);
 export type AgencyInquiryValues = z.infer<typeof agencyInquiryFormSchema>;
+export type AgencyInquiryFormInput = z.input<typeof agencyInquiryFormSchema>;
 
 export const propertyMatchSchema = z.object({
   purpose: z.enum(propertyPurposes),
@@ -199,7 +217,7 @@ export const propertyMatchSchema = z.object({
       if (!value) return undefined;
 
       try {
-        return parseAedFilterToFils(value);
+        return parseAedFilterToFils(normalizeNumericInput(value));
       } catch {
         context.addIssue({
           code: "custom",

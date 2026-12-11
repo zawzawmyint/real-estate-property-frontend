@@ -13,6 +13,7 @@ type ApiReply = components["schemas"]["PublicChatReply"];
 type ListingFields =
   | "id"
   | "title"
+  | "titleAr"
   | "community"
   | "purpose"
   | "priceFils"
@@ -25,6 +26,7 @@ type DisplayReply = Omit<ApiReply, "properties"> & {
 const listing = z.object({
   id: z.uuid(),
   title: z.string().min(1).max(160),
+  titleAr: z.string().min(1).max(160).nullable().default(null),
   community: z.string().min(1).max(120),
   purpose: z.enum(["sale", "rent"]),
   priceFils: z.number().int().min(1).max(1_000_000_000_000),

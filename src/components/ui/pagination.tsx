@@ -1,6 +1,7 @@
 // Adapted from the official shadcn/ui Base Nova registry; agency tokens and text icons.
 import * as React from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { NavigationPending } from "@/components/ui/navigation-pending";
 
@@ -8,11 +9,12 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import type { VariantProps } from "class-variance-authority";
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+  const t = useTranslations("common");
   return (
     <nav
       role="navigation"
-      aria-label="pagination"
-      data-slot="pagination"
+      aria-label={t("pagination")}
+      data-slot={t("pagination")}
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
     />
@@ -70,37 +72,39 @@ function PaginationLink({
 
 function PaginationPrevious({
   className,
-  text = "Previous",
+  text,
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const t = useTranslations("common");
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={t("previousPage")}
       size="default"
-      className={cn("pl-1.5!", className)}
+      className={cn("ps-1.5!", className)}
       {...props}
     >
       <span aria-hidden="true" className="cn-rtl-flip">
         ‹
       </span>
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block">{text ?? t("previous")}</span>
     </PaginationLink>
   );
 }
 
 function PaginationNext({
   className,
-  text = "Next",
+  text,
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const t = useTranslations("common");
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={t("nextPage")}
       size="default"
-      className={cn("pr-1.5!", className)}
+      className={cn("pe-1.5!", className)}
       {...props}
     >
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block">{text ?? t("next")}</span>
       <span aria-hidden="true" className="cn-rtl-flip">
         ›
       </span>
@@ -112,6 +116,7 @@ function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const t = useTranslations("common");
   return (
     <span
       aria-hidden
@@ -123,7 +128,7 @@ function PaginationEllipsis({
       {...props}
     >
       <span aria-hidden="true">…</span>
-      <span className="sr-only">More pages</span>
+      <span className="sr-only">{t("morePages")}</span>
     </span>
   );
 }

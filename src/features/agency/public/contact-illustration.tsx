@@ -1,9 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useCallback, useState } from "react";
 
 export function ContactIllustration() {
+  const t = useTranslations("public.contactImage");
   const [failed, setFailed] = useState(false);
   const imageRef = useCallback((image: HTMLImageElement | null) => {
     if (image?.complete && image.naturalWidth === 0) setFailed(true);
@@ -15,16 +17,16 @@ export function ContactIllustration() {
         {failed ? (
           <div
             role="img"
-            aria-label="Illustrative home image unavailable"
+            aria-label={t("unavailableAria")}
             className="flex h-full items-center justify-center bg-white/10 p-6 text-sm text-white/80"
           >
-            Home illustration unavailable
+            {t("unavailable")}
           </div>
         ) : (
           <Image
             ref={imageRef}
             src="/images/agency/contact-interior.webp"
-            alt="Illustrative Dubai residence with a sunlit terrace and skyline view"
+            alt={t("alt")}
             width={1200}
             height={900}
             loading="eager"
@@ -35,7 +37,7 @@ export function ContactIllustration() {
         )}
       </div>
       <figcaption className="mt-2 text-xs italic text-white/80">
-        Illustrative home
+        {t("caption")}
       </figcaption>
     </figure>
   );

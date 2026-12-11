@@ -40,7 +40,7 @@ Express owns the canonical contract in the companion backend repository. The loc
 
 The calendar toolbar's date input, status select and Apply button share a 48px control height and aligned bottom edges; labels remain aligned on desktop, and controls stack without overflow on mobile.
 
-Use thin src/app/(staff)/crm/viewings routes and feature-owned src/features/viewings/data and crm modules. Reuse PageHeader, FilterPanel, labelled fields, Button, Alert/FieldError, SubmitButton and existing property/lead picker patterns where their interfaces fit. Keep calendar layout feature-local; avoid a generic calendar framework without a current need.
+Use thin `src/app/[locale]/(staff)/crm/viewings` routes and feature-owned `src/features/viewings/data` and `crm` modules. Reuse PageHeader, FilterPanel, labelled fields, Button, Alert/FieldError, SubmitButton and existing property/lead picker patterns where their interfaces fit. Keep calendar layout feature-local; avoid a generic calendar framework without a current need.
 
 Week/date/status state belongs in the URL. Fetch the first page on the server, with explicit Load more for additional appointments. In the calendar, loaded appointments are grouped by Dubai start day and time; overlaps remain separate readable entries. Display loaded/total counts and a visible Load more control so partial data never appears complete. Do not claim free/busy detection. Cards show start/end, lead, property, current agent and state; no required drag interaction.
 

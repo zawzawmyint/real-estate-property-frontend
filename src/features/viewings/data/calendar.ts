@@ -1,3 +1,5 @@
+import { createCrmCopy } from "@/i18n/crm-copy";
+
 export function dubaiDate(value: string | Date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dubai",
@@ -43,8 +45,10 @@ export function weekQuery(date: string, status = "", leadId = "", page = 1) {
   if (leadId) query.set("leadId", leadId);
   return query.toString();
 }
-export function timeLabel(value: string) {
-  return new Intl.DateTimeFormat("en-GB", {
+export function timeLabel(value: string, locale: "en" | "ar" = "en") {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", {
+    calendar: "gregory",
+    numberingSystem: "latn",
     timeZone: "Asia/Dubai",
     hour: "2-digit",
     minute: "2-digit",
@@ -62,16 +66,43 @@ export function viewingHref(
   else query.delete("status");
   return `${pathname}?${query}`;
 }
-export function endDayLabel(startsAt: string, endsAt: string) {
+export function endDayLabel(
+  startsAt: string,
+  endsAt: string,
+  locale: "en" | "ar" = "en",
+) {
   return dubaiDate(startsAt) === dubaiDate(endsAt)
     ? ""
-    : `Ends ${dayLabel(dubaiDate(endsAt))} (${dubaiDate(endsAt)})`;
+    : createCrmCopy(locale)("Ends {date} ({isoDate})", {
+        date: dayLabel(dubaiDate(endsAt), false, locale),
+        isoDate: dubaiDate(endsAt),
+      });
 }
-export function dayLabel(date: string, full = false) {
-  return new Intl.DateTimeFormat("en-GB", {
+export function dayLabel(
+  date: string,
+  full = false,
+  locale: "en" | "ar" = "en",
+) {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", {
+    calendar: "gregory",
+    numberingSystem: "latn",
     timeZone: "Asia/Dubai",
     weekday: full ? "long" : "short",
     day: "numeric",
     month: "short",
+  }).format(new Date(`${date}T12:00:00+04:00`));
+}
+
+export function calendarPart(
+  date: string,
+  part: "weekday" | "month",
+  locale: "en" | "ar" = "en",
+  width: "long" | "short" | "narrow" = "long",
+) {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", {
+    timeZone: "Asia/Dubai",
+    calendar: "gregory",
+    numberingSystem: "latn",
+    [part]: width,
   }).format(new Date(`${date}T12:00:00+04:00`));
 }

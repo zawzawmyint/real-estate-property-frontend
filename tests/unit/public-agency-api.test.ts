@@ -26,7 +26,7 @@ it("reads public content anonymously with no-store and a bounded timeout", async
     expect.objectContaining({
       cache: "no-store",
       credentials: "omit",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "Accept-Language": "en" },
       signal: expect.any(AbortSignal),
     }),
   );
@@ -78,4 +78,16 @@ it("treats dropped or malformed content responses as unavailable", async () => {
 
   fetch.mockResolvedValue(new Response("null"));
   await expect(getPublicAgency()).rejects.toMatchObject({ status: 502 });
+});
+
+it("sends a bounded editorial locale and defaults unsupported values to English", async () => {
+  const fetch = vi.fn().mockImplementation(async () => new Response("{}"));
+  vi.stubGlobal("fetch", fetch);
+
+  await getPublicAgency("ar");
+  await getPublicAgency("ar-AE,en;q=0.9");
+
+  expect(
+    fetch.mock.calls.map(([, options]) => options.headers["Accept-Language"]),
+  ).toEqual(["ar", "en"]);
 });

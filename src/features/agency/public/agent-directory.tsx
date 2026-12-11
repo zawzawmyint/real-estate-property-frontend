@@ -1,13 +1,16 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { getPublicAgents } from "../data/queries";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { AgentCard } from "./agent-card";
 import { AgencyUnavailable, DemoDisclosure } from "./agency-states";
 
 export async function AgentDirectory() {
+  const t = await getTranslations("public.agentDirectory");
   let directory;
   try {
-    directory = await getPublicAgents();
+    directory = await getPublicAgents(await getLocale());
   } catch {
     return <AgencyUnavailable />;
   }
@@ -15,15 +18,12 @@ export async function AgentDirectory() {
   if (directory.items.length === 0) {
     return (
       <div className="rounded-xl border border-border bg-card px-6 py-12 text-center sm:p-16">
-        <h2 className="display-heading text-3xl">
-          Our team profiles are being prepared.
-        </h2>
+        <h2 className="display-heading text-3xl">{t("preparing")}</h2>
         <p className="mx-auto mt-4 max-w-lg leading-7 text-muted-foreground">
-          There are no public profiles available at the moment. You can still
-          send a buying or renting enquiry to the agency.
+          {t("empty")}
         </p>
         <Link href="/contact" className={buttonVariants({ className: "mt-6" })}>
-          Contact Avenor
+          {t("contact")}
         </Link>
       </div>
     );

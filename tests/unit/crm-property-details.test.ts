@@ -7,6 +7,8 @@ import type { StaffProperty } from "@/features/properties/data/types";
 
 const property: StaffProperty = {
   id: "12345678-1234-1234-1234-123456789012",
+  titleAr: null,
+  descriptionAr: null,
   title: "A saved property",
   purpose: "sale",
   type: "apartment",

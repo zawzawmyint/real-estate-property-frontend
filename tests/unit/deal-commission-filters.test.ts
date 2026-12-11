@@ -6,7 +6,7 @@ const { getDeals, getReport } = vi.hoisted(() => ({
   getReport: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/server", () => ({
   requireStaffSession: async () => ({ id: "manager-one", role: "manager" }),
 }));

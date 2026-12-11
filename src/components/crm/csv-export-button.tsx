@@ -1,5 +1,6 @@
 "use client";
 
+import { useCrmCopy } from "@/i18n/crm-copy";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,6 +36,7 @@ function ExportControl({
   entity: CsvEntity;
   query: string;
 }) {
+  const t = useCrmCopy();
   const ready = useClientReady();
   const descriptionId = useId();
   const [state, setState] = useState<CsvExportState>({
@@ -99,7 +101,7 @@ function ExportControl({
         type="button"
         variant="outline"
         className="gap-2 px-3 sm:px-5"
-        title="Exports all matching results, up to 5,000 rows."
+        title={t("Exports all matching results, up to 5,000 rows.")}
         aria-describedby={descriptionId}
         disabled={!ready || state.pending || invalidated}
         aria-busy={state.pending}
@@ -108,25 +110,25 @@ function ExportControl({
         }}
       >
         <Icon name="download" />
-        {state.pending ? "Exporting…" : "Export CSV"}
+        {t(state.pending ? "Exporting…" : "Export CSV")}
       </Button>
       <p id={descriptionId} className="sr-only">
-        Exports all matching results, up to 5,000 rows.
+        {t("Exports all matching results, up to 5,000 rows.")}
       </p>
       <p role="status" aria-live="polite" className="sr-only">
-        {state.pending ? "Preparing CSV download…" : state.message}
+        {t(state.pending ? "Preparing CSV download…" : state.message)}
       </p>
       {state.error && (
         <Alert
           variant="destructive"
           className="absolute start-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] pe-14 shadow-md sm:start-auto sm:end-0"
         >
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{t(state.error)}</AlertDescription>
           <Button
             type="button"
             variant="outline"
             className="absolute end-1 top-1 w-11 border-transparent p-0"
-            aria-label="Dismiss CSV export error"
+            aria-label={t("Dismiss CSV export error")}
             onClick={() => setState((current) => ({ ...current, error: "" }))}
           >
             <Icon name="close" />

@@ -1,11 +1,6 @@
+import { capturedPortalLink as emailLink } from "../fixtures/client-portal-mail";
 import { createHash, randomUUID } from "node:crypto";
-import {
-  test,
-  expect,
-  type Page,
-  type TestInfo,
-  type APIRequestContext,
-} from "@playwright/test";
+import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { createReviewedLead } from "../fixtures/create-lead";
 import { capturePortalZoom } from "../fixtures/client-portal-zoom";
 
@@ -17,13 +12,25 @@ test.setTimeout(180_000);
 const origin = "http://localhost:3100";
 const headers = { Origin: origin };
 const password = "Test-only portal password 17!";
-const reader = "http://127.0.0.1:4314/messages";
 
 test("capability resolution preserves navigation focus and native verification errors offer a resend", async ({
   page,
 }, info) => {
   const mobile = info.project.name === "mobile";
   await page.goto("/contact");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const portalLink = nav.getByRole("link", {
+    name: "Client portal",
+    exact: true,
+  });
+  if (mobile) {
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await expect(portalLink).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Explore Avenor" }),
+    ).toBeHidden();
+  } else await expect(portalLink).toBeVisible();
   const control = "http://127.0.0.1:4312/_e2e/rules";
   const created = await page.request.post(control, {
     data: { method: "GET", path: "/api/v1/public/client-portal" },
@@ -32,19 +39,17 @@ test("capability resolution preserves navigation focus and native verification e
   const rule = control + "/" + (await created.json()).id;
   try {
     await page.goto("/contact", { waitUntil: "commit" });
+    await expect
+      .poll(async () => (await (await page.request.get(rule)).json()).hits)
+      .toBe(1);
     if (mobile)
       await page.getByRole("button", { name: "Menu", exact: true }).click();
-    const nav = page.getByRole("navigation", { name: "Main navigation" });
     const buy = nav.getByRole("link", { name: "Buy", exact: true });
     await buy.focus();
     await expect(buy).toBeFocused();
-    await expect(
-      nav.getByRole("link", { name: "Client portal", exact: true }),
-    ).toHaveCount(0);
+    await expect(portalLink).toHaveCount(0);
     await page.request.post(rule + "/release");
-    await expect(
-      nav.getByRole("link", { name: "Client portal", exact: true }),
-    ).toBeVisible();
+    await expect(portalLink).toBeVisible();
     await expect(buy).toBeFocused();
     if (mobile)
       await expect(
@@ -141,39 +146,6 @@ async function checkStreaming(
   }
 }
 
-async function emailLink(
-  request: APIRequestContext,
-  email: string,
-  path: string,
-) {
-  let link = "";
-  await expect
-    .poll(
-      async () => {
-        const response = await request.get(
-          reader + "?to=" + encodeURIComponent(email),
-        );
-        expect(response.ok()).toBe(true);
-        const messages = (await response.json()) as { text: string }[];
-        for (const mail of messages.toReversed()) {
-          const urls = mail.text.match(/https?:\/\/[^\s<>]+/g) ?? [];
-          const found = urls.find(
-            (value) =>
-              new URL(value).origin === origin &&
-              new URL(value).pathname === path,
-          );
-          if (found) {
-            link = found;
-            return true;
-          }
-        }
-        return false;
-      },
-      { timeout: 20000 },
-    )
-    .toBe(true);
-  return link;
-}
 async function register(page: Page, email: string) {
   await expect(
     page.getByRole("heading", { name: "Create an account", exact: true }),
@@ -324,13 +296,23 @@ test("unavailable saves return to their collection after session loss and explic
       info.project.name === "desktop" ? "192.0.2.203" : "192.0.2.204",
   });
   await staff(page, info.project.name, "manager");
-  const listing = await property(page);
+  // Keep the mutating case on a distinct non-featured rental per viewport.
+  // Other portal journeys deliberately browse sale inventory in parallel.
+  const query = new URLSearchParams({
+    purpose: "rent",
+    type: info.project.name === "desktop" ? "apartment" : "villa",
+    location: info.project.name === "desktop" ? "Dubai Hills Estate" : "Meydan",
+  });
+  const listing = (
+    await (await page.request.get("/api/v1/properties?" + query)).json()
+  ).items[0] as { id: string; title: string };
+  expect(listing).toBeDefined();
   const email = await verifiedAccount(page, "portal-unavailable-");
   await saveListing(page, listing.id);
   const endpoint = "/api/v1/staff/properties/" + listing.id;
   const unavailable = await page.request.patch(endpoint, {
     headers,
-    data: { availability: "sold" },
+    data: { availability: "rented" },
   });
   expect(unavailable.status()).toBe(200);
   try {

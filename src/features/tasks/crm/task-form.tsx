@@ -1,14 +1,19 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { buttonVariants } from "@/components/ui/button-variants";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { normalizeNumericInput } from "@/i18n/numbers";
+import { schedulingError } from "../data/presentation-errors";
 import { useClientReady } from "@/lib/use-client-ready";
 import { getLead } from "@/features/leads/data/queries";
 import type { LeadDetail } from "@/features/leads/data/types";
@@ -33,6 +38,7 @@ export function TaskForm({
   initialLead: LeadDetail | null;
   manager: boolean;
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const [lead, setLead] = useState(initialLead);
@@ -51,10 +57,15 @@ export function TaskForm({
     defaultValues: { title: "", notes: "", date: "", time: "" },
   });
   const values = useWatch({ control: form.control });
+  useLocaleNavigationGuard({
+    dirty: !initialLead && !!lead,
+    pending: pending || form.formState.isSubmitting,
+    uncertain: uncertain || review,
+  });
   useDirtyForm(form.formState.isDirty && !denied);
   const eligibility = lead
     ? taskEligibility(lead)
-    : "Choose a lead for this follow-up.";
+    : copy("Choose a lead for this follow-up.");
   const readError = useCallback(
     (error: unknown) => {
       const recovery = taskReadRecovery(error);
@@ -66,10 +77,10 @@ export function TaskForm({
         receipt.current = null;
       } else
         setMessage(
-          "The latest lead could not be loaded. Try again before saving.",
+          copy("The latest lead could not be loaded. Try again before saving."),
         );
     },
-    [router, form],
+    [router, form, copy],
   );
   const refresh = useCallback(
     async (accept = false) => {
@@ -83,12 +94,16 @@ export function TaskForm({
           setUncertain(false);
           setReview(false);
           setMessage(
-            "Lead context updated. Review your preserved task details before creating the task.",
+            copy(
+              "Lead context updated. Review your preserved task details before creating the task.",
+            ),
           );
         } else if (fresh.version !== lead.version) {
           setReview(true);
           setMessage(
-            "This lead changed. Load its latest assignment and stage before saving your task.",
+            copy(
+              "This lead changed. Load its latest assignment and stage before saving your task.",
+            ),
           );
         }
       } catch (error) {
@@ -97,7 +112,7 @@ export function TaskForm({
         reading.current = false;
       }
     },
-    [lead, denied, readError],
+    [lead, denied, readError, copy],
   );
   const background = useCallback(() => {
     void refresh();
@@ -124,7 +139,7 @@ export function TaskForm({
           });
           return;
         }
-        setMessage(result.error.message);
+        setMessage(schedulingError(copy, result.error));
         if (result.error.status === 401) {
           router.replace("/login");
           return;
@@ -148,7 +163,9 @@ export function TaskForm({
       } catch {
         setUncertain(true);
         setMessage(
-          "The result could not be confirmed. Explicitly retry the same task to check whether it was saved.",
+          copy(
+            "The result could not be confirmed. Explicitly retry the same task to check whether it was saved.",
+          ),
         );
       } finally {
         guard.current = false;
@@ -160,9 +177,9 @@ export function TaskForm({
       <main id="main-content" className="min-w-0 flex-1 px-4 py-8 sm:px-8">
         <Alert>
           <AlertDescription>
-            This lead is no longer available to your account.{" "}
+            {copy("This lead is no longer available to your account.")}{" "}
             <Link href="/crm/tasks" className="underline">
-              Back to tasks
+              {copy("Back to tasks")}
             </Link>
           </AlertDescription>
         </Alert>
@@ -175,11 +192,13 @@ export function TaskForm({
         href="/crm/tasks"
         className="mb-5 inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-primary"
       >
-        ← Back to tasks
+        {copy("← Back to tasks")}
       </Link>
       <PageHeader
-        title="New follow-up"
-        description="Give the next conversation a clear next step and a due time."
+        title={copy("New follow-up")}
+        description={copy(
+          "Give the next conversation a clear next step and a due time.",
+        )}
       />
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
         <form
@@ -205,7 +224,12 @@ export function TaskForm({
             }
             const native = new FormData(event.currentTarget);
             for (const name of ["title", "notes", "date", "time"] as const)
-              form.setValue(name, String(native.get(name) || ""));
+              form.setValue(
+                name,
+                ["date", "time", "start", "end"].includes(name)
+                  ? normalizeNumericInput(String(native.get(name) || ""))
+                  : String(native.get(name) || ""),
+              );
             await form.handleSubmit(save, () => {
               guard.current = false;
             })(event);
@@ -213,7 +237,7 @@ export function TaskForm({
         >
           {!initialLead && (
             <div className="border-b border-border pb-6">
-              <h2 className="mb-4 font-semibold">Choose the lead</h2>
+              <h2 className="mb-4 font-semibold">{copy("Choose the lead")}</h2>
               <TaskLeadPicker
                 manager={manager}
                 selected={lead}
@@ -230,10 +254,10 @@ export function TaskForm({
           {eligibility && (
             <Alert>
               <AlertDescription>
-                {eligibility}{" "}
+                {copy(eligibility)}{" "}
                 {lead && (
                   <Link href={`/crm/leads/${lead.id}`} className="underline">
-                    Review lead
+                    {copy("Review lead")}
                   </Link>
                 )}
               </AlertDescription>
@@ -249,7 +273,7 @@ export function TaskForm({
               href={`/crm/tasks/${existingTaskId}`}
               className={buttonVariants({ variant: "outline" })}
             >
-              Review saved task
+              {copy("Review saved task")}
             </Link>
           )}
           {(review || uncertain) && !existingTaskId && (
@@ -259,14 +283,14 @@ export function TaskForm({
               disabled={pending}
               onClick={() => void refresh(true)}
             >
-              Load latest lead for review
+              {copy("Load latest lead for review")}
             </Button>
           )}
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
             <SubmitButton
               pending={pending}
-              pendingLabel="Creating task…"
-              label={uncertain ? "Retry same task" : "Create task"}
+              pendingLabel={copy("Creating task…")}
+              label={uncertain ? copy("Retry same task") : copy("Create task")}
               disabled={
                 !ready || pending || review || !!existingTaskId || !!eligibility
               }
@@ -275,18 +299,20 @@ export function TaskForm({
               href="/crm/tasks"
               className={buttonVariants({ variant: "outline" })}
             >
-              Cancel
+              {copy("Cancel")}
             </Link>
           </div>
         </form>
         <aside className="min-w-0 rounded-xl border border-border bg-card p-5 sm:p-6">
           <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-            Follow-up context
+            {copy("Follow-up context")}
           </p>
-          <h2 className="mt-3 text-lg font-semibold">A clear next step</h2>
+          <h2 className="mt-3 text-lg font-semibold">
+            {copy("A clear next step")}
+          </h2>
           <dl className="mt-6 space-y-5 text-sm">
             <div>
-              <dt className="text-xs text-muted-foreground">Lead</dt>
+              <dt className="text-xs text-muted-foreground">{copy("Lead")}</dt>
               <dd className="mt-1 font-medium break-words">
                 {lead ? (
                   <Link
@@ -296,28 +322,36 @@ export function TaskForm({
                     {lead.name}
                   </Link>
                 ) : (
-                  "Choose a lead"
+                  copy("Choose a lead")
                 )}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Current Agent</dt>
+              <dt className="text-xs text-muted-foreground">
+                {copy("Current Agent")}
+              </dt>
               <dd className="mt-1 break-words">
-                {lead?.assignedAgent?.name || "Unassigned"}
+                {lead?.assignedAgent?.name || copy("Unassigned")}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Due · Dubai</dt>
+              <dt className="text-xs text-muted-foreground">
+                {copy("Due · Dubai")}
+              </dt>
               <dd className="mt-1">
                 {values.date && values.time
-                  ? `${values.date} at ${values.time}`
-                  : "Set an explicit date and time"}
+                  ? copy("{v0} at {v1}", {
+                      v0: String(values.date),
+                      v1: String(values.time),
+                    })
+                  : copy("Set an explicit date and time")}
               </dd>
             </div>
           </dl>
           <p className="mt-6 border-t border-border pt-5 text-xs leading-6 text-muted-foreground">
-            Responsibility follows the lead’s current assignment. Completing a
-            follow-up does not change the lead’s stage.
+            {copy(
+              "Responsibility follows the lead’s current assignment. Completing a follow-up does not change the lead’s stage.",
+            )}
           </p>
         </aside>
       </div>

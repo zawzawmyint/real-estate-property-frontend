@@ -6,20 +6,19 @@ import { inquiryRelayHeaders } from "@/features/leads/data/inquiry-relay";
 import { chatMessage, chatReply, type PublicChatReply } from "./schema";
 
 type ChatResult =
-  { ok: true; reply: PublicChatReply } | { ok: false; message: string };
+  | { ok: true; reply: PublicChatReply }
+  | { ok: false; code: "unavailable" | "invalid" | "busy" };
 
 const unavailable = {
   ok: false,
-  message:
-    "The property assistant is temporarily unavailable. Try again shortly.",
+  code: "unavailable",
 } as const;
 
 export async function sendPublicChat(message: string): Promise<ChatResult> {
   if (process.env.PUBLIC_CHAT_ENABLED !== "true") return unavailable;
 
   const question = chatMessage.safeParse(message);
-  if (!question.success)
-    return { ok: false, message: "Enter a question of up to 500 characters." };
+  if (!question.success) return { ok: false, code: "invalid" };
 
   try {
     const incoming = await headers();
@@ -48,7 +47,7 @@ export async function sendPublicChat(message: string): Promise<ChatResult> {
     if (response.status === 429)
       return {
         ok: false,
-        message: "The property assistant is busy. Try again in a moment.",
+        code: "busy",
       };
     if (!response.ok) return unavailable;
 

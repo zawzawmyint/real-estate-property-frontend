@@ -1,4 +1,5 @@
 "use client";
+import { crmValidationMessage, useCrmCopy } from "@/i18n/crm-copy";
 
 import {
   useEffect,
@@ -10,7 +11,7 @@ import {
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { TextField, SelectField } from "@/components/forms/fields";
 import { FilterPanel } from "@/components/layout/filter-panel";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import { ActorPicker } from "./actor-picker";
 import { auditFormSchema } from "./input";
 
 export function LogControls({ filters }: { filters: AuditFilters }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const [navigating, startTransition] = useTransition();
@@ -127,93 +129,93 @@ export function LogControls({ filters }: { filters: AuditFilters }) {
       >
         <TextField
           id="audit-start"
-          label="From (Dubai)"
+          label={copy("From (Dubai)")}
           type="date"
           required
-          error={errors.start?.message}
+          error={crmValidationMessage(copy, errors.start?.message)}
           {...register("start")}
         />
         <TextField
           id="audit-end"
-          label="Through (Dubai)"
+          label={copy("Through (Dubai)")}
           type="date"
           required
-          error={errors.end?.message}
+          error={crmValidationMessage(copy, errors.end?.message)}
           {...register("end")}
         />
         <SelectField
           id="audit-source"
-          label="Actor source"
-          error={errors.kind?.message}
+          label={copy("Actor source")}
+          error={crmValidationMessage(copy, errors.kind?.message)}
           {...register("kind", { onChange: () => setValue("actorId", "") })}
         >
-          <option value="">All sources</option>
+          <option value="">{copy("All sources")}</option>
           {["staff", "website", "system"].map((v) => (
             <option key={v} value={v}>
-              {readable(v)}
+              {readable(v, copy.locale)}
             </option>
           ))}
         </SelectField>
         <ActorPicker
           key={pickerVersion}
           actorId={actorId}
-          error={errors.actorId?.message}
+          error={crmValidationMessage(copy, errors.actorId?.message)}
           onChange={changeActor}
         />
         <SelectField
           id="audit-type"
-          label="Record type"
-          error={errors.entity?.message}
+          label={copy("Record type")}
+          error={crmValidationMessage(copy, errors.entity?.message)}
           {...register("entity", {
             onChange: (e) => changeEntity(e.target.value),
           })}
         >
-          <option value="">All record types</option>
+          <option value="">{copy("All record types")}</option>
           {entities.map((v) => (
             <option key={v} value={v}>
-              {readable(v)}
+              {readable(v, copy.locale)}
             </option>
           ))}
         </SelectField>
         <TextField
           id="audit-record"
-          label="Record ID"
+          label={copy("Record ID")}
           disabled={!entity}
-          error={errors.entityId?.message}
+          error={crmValidationMessage(copy, errors.entityId?.message)}
           {...register("entityId")}
         />
         <SelectField
           id="audit-action"
-          label="Action"
-          error={errors.action?.message}
+          label={copy("Action")}
+          error={crmValidationMessage(copy, errors.action?.message)}
           {...register("action")}
         >
-          <option value="">All actions</option>
+          <option value="">{copy("All actions")}</option>
           {actions
             .filter((v) => !entity || v.startsWith(entity + "."))
             .map((v) => (
               <option key={v} value={v}>
-                {readable(v)}
+                {readable(v, copy.locale)}
               </option>
             ))}
         </SelectField>
         <TextField
           id="audit-import"
-          label="Import ID"
-          error={errors.importId?.message}
+          label={copy("Import ID")}
+          error={crmValidationMessage(copy, errors.importId?.message)}
           {...register("importId")}
         />
         <div className="flex flex-wrap items-end gap-2">
           <SubmitButton
             pending={pending}
-            label="Apply filters"
-            pendingLabel="Applying filters…"
+            label={copy("Apply filters")}
+            pendingLabel={copy("Applying filters…")}
           />
           <Button type="button" variant="outline" onClick={refresh}>
-            Refresh
+            {copy("Refresh")}
           </Button>
           <Button type="button" variant="ghost" onClick={resetFilters}>
-            Reset filters
+            {copy("Reset filters")}
           </Button>
         </div>
       </FilterPanel>

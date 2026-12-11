@@ -263,3 +263,19 @@ it("uses the production cookie name without forwarding other cookies", async () 
     }),
   );
 });
+
+it.each([
+  ["update", () => updateProperty(id, { title: "Changed" })],
+  ["delete", () => deleteProperty(id)],
+] as const)(
+  "marks an existing property %s as unresolved after a dropped response",
+  async (_operation, mutate) => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("dropped response"));
+
+    await expect(mutate()).resolves.toMatchObject({
+      ok: false,
+      error: { uncertain: true },
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  },
+);

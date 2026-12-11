@@ -87,14 +87,20 @@ it("does not retry a lost response or misclassify a stale version", async () => 
   expect(fetch).toHaveBeenCalledTimes(1);
   vi.mocked(fetch).mockResolvedValueOnce(
     Response.json(
-      { error: { code: "CONFLICT", message: "Review the deal." } },
+      {
+        error: {
+          code: "CONFLICT",
+          message: "Review the deal.",
+          requestId: "commission-request",
+        },
+      },
       { status: 409 },
     ),
   );
   const result = await mutateCommission("manager-one", intent);
   expect(result).toMatchObject({
     ok: false,
-    error: { code: "CONFLICT", status: 409 },
+    error: { code: "CONFLICT", status: 409, requestId: "commission-request" },
   });
   if (!result.ok) expect(result.error.uncertain).toBeUndefined();
 });

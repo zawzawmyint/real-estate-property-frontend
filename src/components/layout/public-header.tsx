@@ -1,8 +1,11 @@
 "use client";
 
 import { Suspense, use } from "react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { LocaleSwitcher } from "@/i18n/locale-switcher";
+import { usePathname } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
 import { Brand } from "@/components/layout/brand";
 import { NavigationDrawer } from "@/components/layout/navigation-drawer";
 import { cn } from "@/lib/utils";
@@ -39,8 +42,9 @@ function PortalLink({
   enabled: Promise<boolean>;
   pathname?: string;
 }) {
+  const t = useTranslations("common");
   return use(enabled) ? (
-    <SiteLink href="/portal" label="Client portal" pathname={pathname} />
+    <SiteLink href="/portal" label={t("clientPortal")} pathname={pathname} />
   ) : null;
 }
 function PublicLinks({
@@ -52,14 +56,15 @@ function PublicLinks({
   pathname?: string;
   portalEnabled?: Promise<boolean>;
 }) {
+  const t = useTranslations("common");
   return (
     <nav
-      aria-label="Main navigation"
-      className="flex flex-col gap-2 md:flex-row md:items-center md:gap-1"
+      aria-label={t("mainNav")}
+      className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-1"
     >
       {[
-        ["sale", "Buy"],
-        ["rent", "Rent"],
+        ["sale", t("buy")],
+        ["rent", t("rent")],
       ].map(([value, label]) => (
         <Link
           key={value}
@@ -79,8 +84,8 @@ function PublicLinks({
       ))}
       {(
         [
-          ["/agents", "Our agents"],
-          ["/contact", "Contact"],
+          ["/agents", t("agents")],
+          ["/contact", t("contact")],
         ] as const
       ).map(([href, label]) => (
         <SiteLink key={href} href={href} label={label} pathname={pathname} />
@@ -117,6 +122,7 @@ function PublicNavigation({
 export function PublicHeader({
   portalEnabled,
 }: { portalEnabled?: Promise<boolean> } = {}) {
+  const t = useTranslations("common");
   const links = (
     <Suspense fallback={<PublicLinks portalEnabled={portalEnabled} />}>
       <PublicNavigation portalEnabled={portalEnabled} />
@@ -125,16 +131,19 @@ export function PublicHeader({
 
   return (
     <header className="public-header">
-      <div className="public-container flex min-h-[72px] items-center justify-between gap-4 py-3 md:min-h-20">
-        <Brand inverse />
-        <div className="hidden md:block">{links}</div>
-        <div className="md:hidden">
-          <NavigationDrawer
-            title="Explore Avenor"
-            desktopQuery="(min-width: 768px)"
-          >
-            {links}
-          </NavigationDrawer>
+      <div className="public-container flex min-h-[72px] items-center justify-between gap-3 py-3 lg:min-h-20">
+        <Brand inverse compactOnNarrowScreens />
+        <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-4">
+          <div className="hidden lg:block">{links}</div>
+          <LocaleSwitcher inverse />
+          <div className="lg:hidden">
+            <NavigationDrawer
+              title={t("explore")}
+              desktopQuery="(min-width: 1024px)"
+            >
+              {links}
+            </NavigationDrawer>
+          </div>
         </div>
       </div>
     </header>

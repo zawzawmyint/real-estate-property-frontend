@@ -1,21 +1,22 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgencyRetry } from "./agency-retry";
 import { ContactIntroduction } from "./contact-introduction";
 
 export function AgencyUnavailable({ profile = false }: { profile?: boolean }) {
+  const t = useTranslations("public.agencyStates");
   return (
     <Alert className="rounded-xl border-border bg-card p-6 sm:p-8">
       <AlertDescription>
         <p className="font-medium text-foreground">
-          {profile
-            ? "This profile couldn’t be loaded"
-            : "Agency information is temporarily unavailable"}
+          {profile ? t("profile") : t("unavailable")}
         </p>
         <p>
-          Please try again in a moment. You can still{" "}
-          <Link href="/contact">send a property enquiry</Link>.
+          {t.rich("sendHelp", {
+            link: (chunks) => <Link href="/contact">{chunks}</Link>,
+          })}
         </p>
         <AgencyRetry />
       </AlertDescription>
@@ -24,19 +25,20 @@ export function AgencyUnavailable({ profile = false }: { profile?: boolean }) {
 }
 
 export function DemoDisclosure() {
+  const t = useTranslations("public.agencyStates");
   return (
     <p className="text-sm leading-6 text-muted-foreground">
-      <span className="font-medium text-primary">Demo team.</span> These
-      profiles and portraits are fictional illustrations, not real members of
-      staff.
+      <span className="font-medium text-primary">{t("demo")}</span>{" "}
+      {t("demoHelp")}
     </p>
   );
 }
 
 export function AgentDirectoryLoading() {
+  const t = useTranslations("public.agencyStates");
   return (
-    <div role="status" aria-label="Loading our agents">
-      <span className="sr-only">Loading our agents…</span>
+    <div role="status" aria-label={t("loadingAgents")}>
+      <span className="sr-only">{t("loadingAgentsStatus")}</span>
       <Skeleton aria-hidden="true" className="mb-6 h-12 w-full" />
       <div
         aria-hidden="true"
@@ -89,14 +91,15 @@ export function ContactLoading({
 }: {
   presentation?: "contact" | "directory";
 }) {
+  const t = useTranslations("public.agencyStates");
   if (presentation === "contact") {
     return (
       <div
         role="status"
-        aria-label="Loading contact information"
+        aria-label={t("loadingContact")}
         className="agency-contact-layout"
       >
-        <span className="sr-only">Loading contact information…</span>
+        <span className="sr-only">{t("loadingContactStatus")}</span>
         <ContactIntroduction />
         <div className="agency-contact-form">
           <div aria-hidden="true" className="mb-9 flex min-h-11 items-center">
@@ -104,7 +107,7 @@ export function ContactLoading({
           </div>
           <Skeleton aria-hidden="true" className="mb-6 h-12 w-full" />
           <h2 id="agency-inquiry-heading" className="display-heading">
-            Send a property enquiry
+            {t("enquire")}
           </h2>
           <Skeleton aria-hidden="true" className="mb-8 mt-4 h-7 w-full" />
           <EnquiryFieldsLoading />
@@ -120,10 +123,10 @@ export function ContactLoading({
   return (
     <div
       role="status"
-      aria-label="Loading contact information"
+      aria-label={t("loadingContact")}
       className="grid gap-7 rounded-xl border border-border p-5 sm:p-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]"
     >
-      <span className="sr-only">Loading contact information…</span>
+      <span className="sr-only">{t("loadingContactStatus")}</span>
       <div aria-hidden="true" className="space-y-5">
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-14 w-full" />

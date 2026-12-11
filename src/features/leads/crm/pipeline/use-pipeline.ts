@@ -1,7 +1,10 @@
 "use client";
 
+import { useCrmCopy } from "@/i18n/crm-copy";
+import { leadErrorMessage } from "../../data/error-message";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { changeStage } from "../../data/actions";
 import { getLead } from "../../data/queries";
 import { LeadApiError } from "../../data/request";
@@ -19,6 +22,7 @@ export function usePipeline(
   initial: PipelineColumnData[],
   filters: LeadFilters,
 ) {
+  const copy = useCrmCopy();
   const router = useRouter();
   const [columns, setColumns] = useState(initial);
   const [message, setMessage] = useState("");
@@ -40,6 +44,11 @@ export function usePipeline(
   const focusAfterSave = useRef<string | null>(null);
   const busy = pending || pendingLeadId !== null || loadingStage !== null;
 
+  useLocaleNavigationGuard({
+    pending: pending || pendingLeadId !== null,
+    uncertain: reviewRequired,
+    dirty: confirmation !== null,
+  });
   useEffect(() => {
     const leadId = focusAfterSave.current;
     if (busy || confirmation || !leadId) return;
@@ -69,7 +78,7 @@ export function usePipeline(
           return {
             stage,
             result: null,
-            error: "This stage could not be loaded.",
+            error: copy("This stage could not be loaded."),
           };
         }
       }),
@@ -115,7 +124,10 @@ export function usePipeline(
         setColumns((current) =>
           current.map((item) =>
             item.stage === stage
-              ? { ...item, error: "More leads could not be loaded. Try again." }
+              ? {
+                  ...item,
+                  error: copy("More leads could not be loaded. Try again."),
+                }
               : item,
           ),
         );
@@ -160,7 +172,9 @@ export function usePipeline(
           );
           await reload();
           setMessage(
-            "This lead is no longer available to you. The board has been refreshed.",
+            copy(
+              "This lead is no longer available to you. The board has been refreshed.",
+            ),
           );
           return;
         }
@@ -173,18 +187,23 @@ export function usePipeline(
           }
           await reload();
           setMessage(
-            "The lead may have changed. Review the current stage before making another move. Your move was not automatically retried.",
+            copy(
+              "The lead may have changed. Review the current stage before making another move. Your move was not automatically retried.",
+            ),
           );
           return;
         }
-        setMessage(result.error.message);
+        setMessage(leadErrorMessage(copy, result.error));
         return;
       }
       // Keep the board mounted until all refreshed stages replace it together.
       await reload();
       setMobileStage(result.data.stage);
       setAnnouncement(
-        `${lead.name} moved to ${stageLabels[result.data.stage]}.`,
+        copy("{name} moved to {stage}.", {
+          name: lead.name,
+          stage: copy(stageLabels[result.data.stage]),
+        }),
       );
       focusAfterSave.current = lead.id;
     } catch {
@@ -192,7 +211,9 @@ export function usePipeline(
       setReviewRequired(true);
       await reload();
       setMessage(
-        "The save response could not be confirmed. Review the current stage before making another move. Your move was not automatically retried.",
+        copy(
+          "The save response could not be confirmed. Review the current stage before making another move. Your move was not automatically retried.",
+        ),
       );
     } finally {
       setPendingLeadId(null);

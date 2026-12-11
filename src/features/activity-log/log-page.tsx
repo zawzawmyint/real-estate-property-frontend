@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { getCrmCopy } from "@/i18n/crm-copy-server";
+import { Link } from "@/i18n/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +20,7 @@ export async function ActivityLogPage({
 }: {
   searchParams: Promise<Query>;
 }) {
+  const copy = await getCrmCopy();
   const staff = await getAccountSession();
   const parsed = parseAuditFilters(await searchParams);
 
@@ -28,14 +30,14 @@ export async function ActivityLogPage({
       className="grid min-w-0 content-start gap-4 px-4 py-6 sm:px-8"
     >
       <PageHeader
-        title="Activity log"
-        description="Investigate recorded changes to agency records."
+        title={copy("Activity log")}
+        description={copy("Investigate recorded changes to agency records.")}
         variant="workspace"
       />
       {!staff ? (
         <Alert>
           <AlertDescription>
-            Session verification unavailable. Retry the session check.
+            {copy("Session verification unavailable. Retry the session check.")}
           </AlertDescription>
         </Alert>
       ) : !canReadAudit(staff.role) ? (
@@ -43,16 +45,16 @@ export async function ActivityLogPage({
       ) : (
         <AuditAccess staffId={staff.id}>
           <p className="text-sm text-muted-foreground">
-            Includes supported application writes. Earlier changes, login
-            history and direct database or script edits are excluded. Values
-            reflect the time of each event.
+            {copy(
+              "Includes supported application writes. Earlier changes, login history and direct database or script edits are excluded. Values reflect the time of each event.",
+            )}
           </p>
           {"error" in parsed ? (
             <Alert variant="destructive">
               <AlertDescription>
-                {parsed.error}{" "}
+                {copy(parsed.error)}{" "}
                 <Link className="underline" href={auditPath}>
-                  Reset filters
+                  {copy("Reset filters")}
                 </Link>
               </AlertDescription>
             </Alert>
@@ -61,7 +63,9 @@ export async function ActivityLogPage({
               <LogControls filters={parsed.filters} />
               <Suspense
                 key={auditQuery(parsed.filters)}
-                fallback={<p role="status">Loading recorded changes…</p>}
+                fallback={
+                  <p role="status">{copy("Loading recorded changes…")}</p>
+                }
               >
                 <LogResults filters={parsed.filters} />
               </Suspense>

@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy, crmValidationMessage } from "@/i18n/crm-copy";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,11 +9,11 @@ import { SelectField, TextField } from "@/components/forms/fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
-import {
-  formatBedrooms,
-  formatPrice,
-} from "@/features/properties/data/filters";
+import { formatPrice } from "@/features/properties/data/filters";
 import { propertyTypes } from "@/features/properties/data/input";
+import { Link } from "@/i18n/navigation";
+import { propertyContent } from "@/features/properties/shared/property-content";
+import { useDirtyForm } from "./use-dirty-form";
 import { useClientReady } from "@/lib/use-client-ready";
 import { propertyMatchSchema } from "../data/input";
 import { getLeadPropertyMatches } from "../data/queries";
@@ -33,6 +34,7 @@ type MatchProps = {
 };
 
 export function LeadPropertyMatching(props: MatchProps) {
+  const copy = useCrmCopy();
   const [open, setOpen] = useState(false);
   const ready = useClientReady();
   const panelId = useId();
@@ -48,7 +50,9 @@ export function LeadPropertyMatching(props: MatchProps) {
         disabled={!ready}
         onClick={() => setOpen(!open)}
       >
-        {open ? "Hide property matches" : "Find matching properties"}
+        {open
+          ? copy("Hide property matches")
+          : copy("Find matching properties")}
       </Button>
       <div id={panelId} hidden={!open}>
         {open && <MatchPanel {...props} />}
@@ -58,6 +62,7 @@ export function LeadPropertyMatching(props: MatchProps) {
 }
 
 function MatchPanel({ lead, onAccessError }: MatchProps) {
+  const copy = useCrmCopy();
   const [state, setState] = useState<MatchState>({ status: "idle" });
   const activeRequest = useRef<AbortController | null>(null);
   const id = useId();
@@ -66,7 +71,7 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
     handleSubmit,
     register,
     resetField,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<
     z.input<typeof propertyMatchSchema>,
     unknown,
@@ -81,6 +86,7 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
       bedrooms: "",
     },
   });
+  useDirtyForm(isDirty);
   const purpose = useWatch({ control, name: "purpose" });
   const purposeField = register("purpose");
 
@@ -107,10 +113,12 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
     <section aria-labelledby={`${id}-title`} className="space-y-4">
       <div>
         <h3 id={`${id}-title`} className="text-sm font-semibold">
-          Property matches
+          {copy("Property matches")}
         </h3>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          Search available listings using the requirements you confirm.
+          {copy(
+            "Search available listings using the requirements you confirm.",
+          )}
         </p>
       </div>
       <form
@@ -131,7 +139,7 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
       >
         <SelectField
           id={`${id}-purpose`}
-          label="Purpose"
+          label={copy("Purpose")}
           {...purposeField}
           onChange={(event) => {
             void purposeField.onChange(event);
@@ -140,51 +148,51 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
             resetField("budget", { defaultValue: "" });
             setState({ status: "idle" });
           }}
-          error={errors.purpose?.message}
+          error={crmValidationMessage(copy, errors.purpose?.message)}
         >
-          <option value="sale">Buy</option>
-          <option value="rent">Rent</option>
+          <option value="sale">{copy("Buy")}</option>
+          <option value="rent">{copy("Rent")}</option>
         </SelectField>
         <TextField
           id={`${id}-budget`}
           label={
             purpose === "rent"
-              ? "Maximum annual rent (AED)"
-              : "Maximum price (AED)"
+              ? copy("Maximum annual rent (AED)")
+              : copy("Maximum price (AED)")
           }
           inputMode="decimal"
           {...register("budget")}
-          error={errors.budget?.message}
+          error={crmValidationMessage(copy, errors.budget?.message)}
         />
         <TextField
           id={`${id}-location`}
-          label="Area"
-          placeholder="Community or city"
+          label={copy("Area")}
+          placeholder={copy("Community or city")}
           maxLength={120}
           {...register("location")}
-          error={errors.location?.message}
+          error={crmValidationMessage(copy, errors.location?.message)}
         />
         <SelectField
           id={`${id}-type`}
-          label="Property type"
+          label={copy("Property type")}
           {...register("type")}
-          error={errors.type?.message}
+          error={crmValidationMessage(copy, errors.type?.message)}
         >
-          <option value="">Any type</option>
+          <option value="">{copy("Any type")}</option>
           {propertyTypes.map((type) => (
             <option key={type} value={type}>
-              {type.charAt(0).toUpperCase() + type.slice(1)}
+              {copy(type.charAt(0).toUpperCase() + type.slice(1))}
             </option>
           ))}
         </SelectField>
         <SelectField
           id={`${id}-bedrooms`}
-          label="Bedrooms"
+          label={copy("Bedrooms")}
           {...register("bedrooms")}
-          error={errors.bedrooms?.message}
+          error={crmValidationMessage(copy, errors.bedrooms?.message)}
         >
-          <option value="">Any count</option>
-          <option value="0">Studio</option>
+          <option value="">{copy("Any count")}</option>
+          <option value="0">{copy("Studio")}</option>
           {Array.from({ length: 20 }, (_, index) => index + 1).map((count) => (
             <option key={count} value={count}>
               {count}
@@ -193,22 +201,25 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
         </SelectField>
         <SubmitButton
           className="w-full"
-          label="Search"
-          pendingLabel="Searching…"
+          label={copy("Search")}
+          pendingLabel={copy("Searching…")}
           pending={state.status === "loading"}
         />
       </form>
       <div role="status" className="text-sm text-muted-foreground">
-        {state.status === "loading" && "Searching for matching properties…"}
+        {state.status === "loading" &&
+          copy("Searching for matching properties…")}
         {state.status === "success" &&
           (state.page.total === 0
-            ? "No matching properties found."
-            : `${state.page.total} matching ${state.page.total === 1 ? "property" : "properties"}`)}
+            ? copy("No matching properties found.")
+            : copy("Matching properties: {count}", {
+                count: state.page.total,
+              }))}
       </div>
       {state.status === "error" && (
         <Alert variant="destructive">
           <AlertDescription>
-            Matching properties could not be loaded.
+            {copy("Matching properties could not be loaded.")}
           </AlertDescription>
           <Button
             type="button"
@@ -216,7 +227,7 @@ function MatchPanel({ lead, onAccessError }: MatchProps) {
             className="mt-2 justify-self-start"
             onClick={() => void search(state.query)}
           >
-            Retry search
+            {copy("Retry search")}
           </Button>
         </Alert>
       )}
@@ -240,17 +251,26 @@ function MatchResults({
   query: PropertyMatchQuery;
   onPage: (page: number) => void;
 }) {
+  const copy = useCrmCopy();
   const lastPage = Math.min(10000, Math.ceil(total / pageSize));
   const criteria = [
-    query.purpose === "rent" ? "Rent" : "Buy",
+    query.purpose === "rent" ? copy("Rent") : copy("Buy"),
     query.maxPriceFils === undefined
       ? undefined
-      : `Up to ${formatPrice(query.maxPriceFils, query.purpose)}`,
+      : copy("Up to {v0}", {
+          v0: String(
+            formatPrice(query.maxPriceFils, query.purpose, copy.locale),
+          ),
+        }),
     query.location,
-    query.type,
+    query.type
+      ? copy(query.type.charAt(0).toUpperCase() + query.type.slice(1))
+      : undefined,
     query.exactBedrooms === undefined
       ? undefined
-      : formatBedrooms(query.exactBedrooms),
+      : query.exactBedrooms === 0
+        ? copy("Studio")
+        : copy("Bedrooms: {count}", { count: query.exactBedrooms }),
   ].filter(Boolean);
 
   return (
@@ -260,58 +280,76 @@ function MatchResults({
       </p>
       {items.length > 0 && (
         <ul className="divide-y divide-border rounded-lg border border-border">
-          {items.map((property) => (
-            <li key={property.id} className="space-y-1 px-3 py-2.5">
-              <a
-                href={`/properties/${property.id}`}
-                target="_blank"
-                rel="noopener"
-                className="text-sm font-medium break-words text-primary underline underline-offset-3"
-              >
-                {property.title}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              <p className="text-sm font-medium">
-                {formatPrice(property.priceFils, property.purpose)}
-              </p>
-              <p className="text-xs leading-5 break-words text-muted-foreground">
-                {property.community}, {property.city}
-                {property.bedrooms != null &&
-                  ` · ${formatBedrooms(property.bedrooms)}`}
-                {property.isDemo && " · Demo property"}
-              </p>
-            </li>
-          ))}
+          {items.map((property) => {
+            const title = propertyContent(
+              property.title,
+              property.titleAr,
+              copy.locale,
+            );
+            return (
+              <li key={property.id} className="space-y-1 px-3 py-2.5">
+                <Link
+                  href={`/properties/${property.id}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="text-sm font-medium break-words text-primary underline underline-offset-3"
+                >
+                  <bdi lang={title.lang} dir={title.dir}>
+                    {title.text}
+                  </bdi>
+                  <span className="sr-only">
+                    {copy(" (opens in a new tab)")}
+                  </span>
+                </Link>
+                <p className="text-sm font-medium">
+                  {formatPrice(
+                    property.priceFils,
+                    property.purpose,
+                    copy.locale,
+                  )}
+                </p>
+                <p className="text-xs leading-5 break-words text-muted-foreground">
+                  {property.community}, {property.city}
+                  {property.bedrooms != null &&
+                    ` · ${property.bedrooms === 0 ? copy("Studio") : copy("Bedrooms: {count}", { count: property.bedrooms })}`}
+                  {property.isDemo && copy(" · Demo property")}
+                </p>
+              </li>
+            );
+          })}
         </ul>
       )}
       {(page > 1 || lastPage > 1) && (
         <nav
-          aria-label="Property matches pagination"
+          aria-label={copy("Property matches pagination")}
           className="flex flex-wrap items-center justify-between gap-2"
         >
           <span aria-current="page" className="text-xs text-muted-foreground">
-            Page {page} of {Math.max(page, lastPage)}
+            {copy("Page {page} of {total}", {
+              page,
+              total: Math.max(page, lastPage),
+            })}
           </span>
           <div className="flex flex-wrap gap-1">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              aria-label="Go to previous page"
+              aria-label={copy("Go to previous page")}
               disabled={page <= 1}
               onClick={() => onPage(page - 1)}
             >
-              Previous
+              {copy("Previous")}
             </Button>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              aria-label="Go to next page"
+              aria-label={copy("Go to next page")}
               disabled={page >= lastPage}
               onClick={() => onPage(page + 1)}
             >
-              Next
+              {copy("Next")}
             </Button>
           </div>
         </nav>

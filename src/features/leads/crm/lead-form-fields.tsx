@@ -1,4 +1,6 @@
 "use client";
+import { useCrmCopy, crmValidationMessage } from "@/i18n/crm-copy";
+
 import { TextField, SelectField } from "@/components/forms/fields";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { FieldError } from "@/components/ui/field";
@@ -41,6 +43,7 @@ export function LeadFormFields({
   onPhoneChange?: () => void;
   onPhoneBlur?: () => void;
 }) {
+  const copy = useCrmCopy();
   const {
     register,
     formState: { errors },
@@ -58,27 +61,32 @@ export function LeadFormFields({
   ) {
     return (
       <TextField
-        label={label}
+        label={copy(label)}
         id={`lead-${name}`}
         {...register(name)}
         disabled={disabled}
         {...props}
-        error={errors[name]?.message}
+        error={crmValidationMessage(copy, errors[name]?.message)}
       />
     );
   }
   return (
     <>
       <LeadSection
-        title="Contact details"
-        description="A name and at least one contact method are required."
+        title={copy("Contact details")}
+        description={copy(
+          "A name and at least one contact method are required.",
+        )}
       >
-        {input("name", "Name", { autoComplete: "name", maxLength: 120 })}
+        {input("name", copy("Name"), { autoComplete: "name", maxLength: 120 })}
         <div className="grid gap-5 sm:grid-cols-2">
-          {input("phone", "Phone", {
+          {input("phone", copy("Phone"), {
             type: "tel",
+            dir: "ltr",
             autoComplete: "tel",
-            help: "Use a UAE local number, or include + or 00 and the country code for other countries.",
+            help: copy(
+              "Use a UAE local number, or include + or 00 and the country code for other countries.",
+            ),
             onChange: (event) => {
               void register("phone").onChange(event);
               onPhoneChange?.();
@@ -88,35 +96,40 @@ export function LeadFormFields({
               onPhoneBlur?.();
             },
           })}
-          {input("email", "Email", {
+          {input("email", copy("Email"), {
             type: "email",
+            dir: "ltr",
             autoComplete: "email",
             maxLength: 254,
           })}
         </div>
       </LeadSection>
-      <LeadSection title="Requirements">
+      <LeadSection title={copy("Requirements")}>
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectField
-            label="Purpose"
+            label={copy("Purpose")}
             id="lead-purpose"
             {...register("purpose")}
             disabled={disabled}
-            error={errors.purpose?.message}
+            error={crmValidationMessage(copy, errors.purpose?.message)}
           >
-            <option value="sale">Buy</option>
-            <option value="rent">Rent</option>
+            <option value="sale">{copy("Buy")}</option>
+            <option value="rent">{copy("Rent")}</option>
           </SelectField>
           {input(
             "budget",
-            `Budget in AED${purpose === "rent" ? " (annual)" : ""} (optional)`,
-            { inputMode: "decimal", placeholder: "e.g. 1,500,000" },
+            purpose === "rent"
+              ? copy("Annual budget in AED (optional)")
+              : copy("Budget in AED (optional)"),
+            { inputMode: "decimal", placeholder: copy("For example: 1500000") },
           )}
         </div>
       </LeadSection>
       <LeadSection
-        title="Property"
-        description="Optionally link an available property. Selecting a property sets the matching purpose."
+        title={copy("Property")}
+        description={copy(
+          "Optionally link an available property. Selecting a property sets the matching purpose.",
+        )}
       >
         <SearchPicker
           kind="property"
@@ -134,30 +147,36 @@ export function LeadFormFields({
         />
         {lead?.property && !lead.property.available && (
           <p className="text-sm text-muted-foreground">
-            Previously linked: {lead.property.title} (unavailable). You may
-            retain this context.
+            {copy(
+              "Previously linked: {title} (unavailable). You may retain this context.",
+              { title: lead.property.title },
+            )}
           </p>
         )}
-        <FieldError>{errors.propertyId?.message}</FieldError>
+        <FieldError>
+          {crmValidationMessage(copy, errors.propertyId?.message)}
+        </FieldError>
       </LeadSection>
       {!lead && (
-        <LeadSection title="Source">
+        <LeadSection title={copy("Source")}>
           <SelectField
-            label="Source"
+            label={copy("Source")}
             id="lead-source"
             {...register("source")}
             disabled={disabled}
-            error={errors.source?.message}
+            error={crmValidationMessage(copy, errors.source?.message)}
           >
-            <option value="call">Call</option>
-            <option value="walk_in">Walk-in</option>
+            <option value="call">{copy("Call")}</option>
+            <option value="walk_in">{copy("Walk-in")}</option>
           </SelectField>
         </LeadSection>
       )}
       {!lead && manager && (
         <LeadSection
-          title="Assignment"
-          description="Leave unassigned for the inbox, or choose an active agent."
+          title={copy("Assignment")}
+          description={copy(
+            "Leave unassigned for the inbox, or choose an active agent.",
+          )}
         >
           <SearchPicker
             kind="agent"

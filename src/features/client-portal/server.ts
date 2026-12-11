@@ -1,7 +1,8 @@
+import { getLocale } from "next-intl/server";
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
 import { z } from "zod";
 import { getBackendOrigin, getStaffRequestHeaders } from "@/lib/api/server";
 import type { SavedIds, SavedPage, ViewingPage, LinkStatus } from "./types";
@@ -80,7 +81,10 @@ export const getClientSession = cache(async () => {
 export async function requireClient(returnPath: string) {
   const client = await getClientSession();
   if (!client)
-    redirect("/portal/login?returnTo=" + encodeURIComponent(returnPath));
+    return redirect({
+      href: "/portal/login?returnTo=" + encodeURIComponent(returnPath),
+      locale: await getLocale(),
+    });
   return client;
 }
 export async function getSaves(page: number, pageSize = 20) {

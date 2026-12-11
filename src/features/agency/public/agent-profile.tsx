@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { editorialLanguage, spokenLanguageLabel } from "./editorial-language";
+import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { PublicAgentDetail } from "../data/types";
 import { emailHref, phoneHref } from "../data/contact";
@@ -7,6 +9,8 @@ import { DemoDisclosure } from "./agency-states";
 
 export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
   const phone = phoneHref(agent.publicPhone);
+  const t = useTranslations("public.agentProfile");
+  const languages = useTranslations("public.spokenLanguage");
   const email = emailHref(agent.publicEmail);
   const firstName = agent.name.trim().split(/\s+/)[0];
   const breadcrumbLink =
@@ -17,28 +21,31 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
       <header className="bg-primary/5">
         <div className="public-container pb-9 pt-4 sm:pb-12 sm:pt-6">
           <nav
-            aria-label="Breadcrumb"
+            aria-label={t("breadcrumb")}
             className="mb-7 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
           >
             <Link href="/" className={breadcrumbLink}>
-              Home
+              {t("home")}
             </Link>
             <span aria-hidden="true">/</span>
             <Link href="/agents" className={breadcrumbLink}>
-              Our agents
+              {t("agents")}
             </Link>
             <span aria-hidden="true">/</span>
             <span
               aria-current="page"
               className="min-w-0 break-words text-primary"
             >
-              {agent.name}
+              <bdi>{agent.name}</bdi>
             </span>
           </nav>
           <h1 className="display-heading text-5xl leading-tight break-words sm:text-6xl lg:text-7xl">
-            {agent.name}
+            <bdi>{agent.name}</bdi>
           </h1>
-          <p className="mt-4 text-lg leading-7 break-words text-primary sm:text-2xl">
+          <p
+            {...editorialLanguage(agent.resolvedLanguages?.title)}
+            className="mt-4 text-lg leading-7 break-words text-primary sm:text-2xl"
+          >
             {agent.title}
           </p>
           {agent.isDemo && (
@@ -50,19 +57,19 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
       </header>
       <div className="public-container pb-12 pt-9 sm:pb-16 sm:pt-12">
         <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,2fr)_minmax(0,4fr)_minmax(0,3fr)] lg:gap-7 xl:gap-9">
-          <aside
-            aria-label="Agent specialties and languages"
-            className="min-w-0 space-y-7 lg:pe-6"
-          >
+          <aside aria-label={t("aside")} className="min-w-0 space-y-7 lg:pe-6">
             {agent.specialties.length > 0 && (
               <section aria-labelledby="agent-specialties-heading">
                 <h2
                   id="agent-specialties-heading"
                   className="text-xs font-semibold tracking-[0.18em] text-primary uppercase"
                 >
-                  Specialties
+                  {t("specialties")}
                 </h2>
-                <ul className="mt-5 space-y-2 text-sm leading-7 break-words">
+                <ul
+                  {...editorialLanguage(agent.resolvedLanguages?.specialties)}
+                  className="mt-5 space-y-2 text-sm leading-7 break-words"
+                >
                   {agent.specialties.map((specialty) => (
                     <li key={specialty}>{specialty}</li>
                   ))}
@@ -78,11 +85,13 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
                   id="agent-languages-heading"
                   className="text-xs font-semibold tracking-[0.18em] text-primary uppercase"
                 >
-                  Spoken languages
+                  {t("languages")}
                 </h2>
                 <ul className="mt-5 space-y-2 text-sm leading-7 break-words">
                   {agent.languages.map((language) => (
-                    <li key={language}>{language}</li>
+                    <li key={language}>
+                      <bdi>{spokenLanguageLabel(language, languages)}</bdi>
+                    </li>
                   ))}
                 </ul>
               </section>
@@ -95,7 +104,7 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
                   className: "w-full",
                 })}
               >
-                Meet the team
+                {t("team")}
               </Link>
             </div>
           </aside>
@@ -104,26 +113,36 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
             className="min-w-0 lg:border-x lg:border-border lg:px-7 xl:px-9"
           >
             <h2 id="agent-about-heading" className="sr-only">
-              About {firstName}
+              {t("about", { name: firstName ?? "" })}
             </h2>
-            <p className="display-heading text-3xl leading-snug break-words sm:text-4xl">
+            <p
+              {...editorialLanguage(agent.resolvedLanguages?.introduction)}
+              className="display-heading text-3xl leading-snug break-words sm:text-4xl"
+            >
               {agent.introduction}
             </p>
             <div className="mt-7 space-y-5 text-sm leading-7 break-words text-muted-foreground sm:text-base sm:leading-8">
               {agent.biography.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
+                <p
+                  key={index}
+                  {...editorialLanguage(agent.resolvedLanguages?.biography)}
+                >
+                  {paragraph}
+                </p>
               ))}
             </div>
             <Link
               href="/contact"
               className={buttonVariants({ className: "mt-8 max-w-full gap-3" })}
             >
-              Send a property enquiry <span aria-hidden="true">→</span>
+              {t("enquire")}{" "}
+              <span aria-hidden="true" className="cn-rtl-flip">
+                →
+              </span>
             </Link>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              {!phone && !email ? "Agency contact: " : "Property enquiries: "}
-              The agency team receives your enquiry and coordinates follow-up.
-              Enquiries are not assigned directly to this profile.
+              {!phone && !email ? t("agencyContact") : t("enquiryContact")}
+              {t("enquiryHelp")}
             </p>
             {(phone || email) && (
               <div className="mt-6 flex flex-wrap gap-3">
@@ -135,7 +154,7 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
                       className: "min-w-0 max-w-full break-all",
                     })}
                   >
-                    Call {firstName}
+                    {t("call", { name: firstName ?? "" })}
                   </a>
                 )}
                 {email && (
@@ -146,7 +165,7 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
                       className: "min-w-0 max-w-full break-all",
                     })}
                   >
-                    Email {firstName}
+                    {t("email", { name: firstName ?? "" })}
                   </a>
                 )}
               </div>
@@ -159,8 +178,7 @@ export function AgentProfile({ agent }: { agent: PublicAgentDetail }) {
           />
         </div>
         <p className="display-heading mt-10 border-t border-border pt-8 text-3xl leading-snug text-primary italic sm:mt-12 sm:pt-10 sm:text-4xl lg:text-5xl">
-          A home is more than a place — it’s the foundation for the life you
-          want to build in Dubai.
+          {t("quote")}
         </p>
       </div>
     </article>

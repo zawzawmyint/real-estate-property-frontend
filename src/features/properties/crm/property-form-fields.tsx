@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import {
   TextField,
   SelectField,
@@ -15,22 +16,6 @@ import {
   type propertyFormSchema,
   type PropertyFormValues,
 } from "../data/input";
-
-export const propertyFieldLabels: Record<keyof PropertyFormValues, string> = {
-  title: "Title",
-  purpose: "Purpose",
-  type: "Property type",
-  description: "Description",
-  price: "Price (AED)",
-  city: "City",
-  community: "Community",
-  bedrooms: "Bedrooms",
-  bathrooms: "Bathrooms",
-  areaSqft: "Area (sqft)",
-  ownerName: "Owner name",
-  ownerPhone: "Owner phone",
-  featured: "Featured",
-};
 
 export function PropertyFormFields({
   form,
@@ -49,6 +34,10 @@ export function PropertyFormFields({
     register,
     formState: { errors },
   } = form;
+  const t = useTranslations("public.propertyFields");
+  const p = useTranslations("public.property");
+
+  const feedback = useTranslations("public.propertyForm");
 
   function field(
     key: Exclude<keyof PropertyFormValues, "featured">,
@@ -58,10 +47,15 @@ export function PropertyFormFields({
       ...register(key),
       id: `property-${key}`,
       readOnly: pending,
+      dir: key.endsWith("Ar")
+        ? "rtl"
+        : key === "title" || key === "description"
+          ? "ltr"
+          : undefined,
       maxLength:
-        key === "description"
+        key === "description" || key === "descriptionAr"
           ? 10000
-          : key === "title"
+          : key === "title" || key === "titleAr"
             ? 160
             : key === "ownerPhone"
               ? 40
@@ -70,13 +64,13 @@ export function PropertyFormFields({
 
     const common = {
       ...properties,
-      label: propertyFieldLabels[key],
-      error: errors[key]?.message,
+      label: t(key),
+      error: propertyFieldError(t, feedback, key, errors[key]?.message),
       help:
         key === "price"
-          ? "Sale total or annual rent, in AED."
+          ? t("priceHelp")
           : key === "bedrooms"
-            ? "Enter 0 for Studio."
+            ? t("studioHelp")
             : undefined,
     };
     return multiline ? (
@@ -98,36 +92,67 @@ export function PropertyFormFields({
 
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-6">
-      <PropertyFormSection title="Basics">
+      <PropertyFormSection title={t("basics")}>
         <div className="space-y-5">
-          {field("title")}
+          <div
+            className="space-y-5"
+            role="group"
+            aria-labelledby="property-english-heading"
+          >
+            <p id="property-english-heading" className="text-sm font-semibold">
+              {t("basicEnglish")}
+            </p>
+            {field("title")}
+            {field("description", true)}
+          </div>
+          <div
+            className="space-y-5"
+            role="group"
+            aria-labelledby="property-arabic-heading"
+          >
+            <p id="property-arabic-heading" className="text-sm font-semibold">
+              {t("basicArabic")}
+            </p>
+            {field("titleAr")}
+            {field("descriptionAr", true)}
+          </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <SelectField
-              label="Purpose"
+              label={t("purpose")}
               {...register("purpose")}
               id="property-purpose"
-              error={errors.purpose?.message}
+              error={propertyFieldError(
+                t,
+                feedback,
+                "purpose",
+                errors.purpose?.message,
+              )}
             >
-              <NativeSelectOption value="sale">Buy / Sale</NativeSelectOption>
-              <NativeSelectOption value="rent">Rent</NativeSelectOption>
+              <NativeSelectOption value="sale">{t("buy")}</NativeSelectOption>
+              <NativeSelectOption value="rent">{t("rent")}</NativeSelectOption>
             </SelectField>
             <SelectField
-              label="Property type"
+              label={t("type")}
               {...register("type")}
               id="property-type"
               className="w-full"
-              error={errors.type?.message}
+              error={propertyFieldError(
+                t,
+                feedback,
+                "type",
+                errors.type?.message,
+              )}
             >
-              <NativeSelectOption value="">Choose a type</NativeSelectOption>
+              <NativeSelectOption value="">
+                {t("chooseType")}
+              </NativeSelectOption>
               {propertyTypes.map((type) => (
                 <NativeSelectOption key={type} value={type}>
-                  {type[0]?.toUpperCase()}
-                  {type.slice(1)}
+                  {p(type)}
                 </NativeSelectOption>
               ))}
             </SelectField>
           </div>
-          {field("description", true)}
           <Field>
             <FieldLabel htmlFor="property-featured">
               <input
@@ -136,15 +161,13 @@ export function PropertyFormFields({
                 type="checkbox"
                 className="size-5 accent-primary"
               />{" "}
-              Featured
+              {t("featured")}
             </FieldLabel>
-            <p className="text-xs text-muted-foreground">
-              Eligible featured listings may appear on the homepage.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("featuredHelp")}</p>
           </Field>
         </div>
       </PropertyFormSection>
-      <PropertyFormSection title="Price and property facts">
+      <PropertyFormSection title={t("facts")}>
         <div className="grid gap-5 sm:grid-cols-2">
           {field("price")}
           {field("areaSqft")}
@@ -152,16 +175,14 @@ export function PropertyFormFields({
           {field("bathrooms")}
         </div>
       </PropertyFormSection>
-      <PropertyFormSection title="Location">
+      <PropertyFormSection title={t("location")}>
         <div className="grid gap-5 sm:grid-cols-2">
           {field("city")}
           {field("community")}
         </div>
       </PropertyFormSection>
-      <PropertyFormSection title="Private owner details">
-        <p className="mb-5 text-sm text-muted-foreground">
-          Visible only to Admin and Manager staff.
-        </p>
+      <PropertyFormSection title={t("owner")}>
+        <p className="mb-5 text-sm text-muted-foreground">{t("ownerHelp")}</p>
         <div className="grid gap-5 sm:grid-cols-2">
           {field("ownerName")}
           {field("ownerPhone")}
@@ -169,4 +190,27 @@ export function PropertyFormFields({
       </PropertyFormSection>
     </fieldset>
   );
+}
+
+const validation = {
+  title: "validationTitle",
+  titleAr: "validationTitleAr",
+  description: "validationDescription",
+  descriptionAr: "validationDescription",
+  price: "validationNumber",
+  areaSqft: "validationNumber",
+  bedrooms: "validationRooms",
+  bathrooms: "validationRooms",
+  ownerPhone: "validationPhone",
+} satisfies Partial<Record<keyof PropertyFormValues, string>>;
+
+export function propertyFieldError(
+  t: (key: string) => string,
+  feedback: (key: "fieldRequired") => string,
+  field: keyof PropertyFormValues,
+  message?: string,
+) {
+  if (!message) return undefined;
+  if (message === "requiredToPublish") return feedback("fieldRequired");
+  return t(validation[field as keyof typeof validation] ?? "validation");
 }

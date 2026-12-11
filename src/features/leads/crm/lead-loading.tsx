@@ -1,11 +1,15 @@
+import { useCrmCopy } from "@/i18n/crm-copy";
 import { BuildingLoader } from "@/components/ui/building-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 export function LeadLoading() {
+  const copy = useCrmCopy();
   return (
-    <div className="space-y-5" role="status" aria-label="Loading leads">
+    <div className="space-y-5" role="status" aria-label={copy("Loading leads")}>
       <div className="flex items-center gap-3 text-primary">
         <BuildingLoader className="size-16" />
-        <span className="text-sm text-muted-foreground">Loading leads…</span>
+        <span className="text-sm text-muted-foreground">
+          {copy("Loading leads…")}
+        </span>
       </div>
       <div
         aria-hidden="true"

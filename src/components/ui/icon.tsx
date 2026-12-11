@@ -1,6 +1,8 @@
 import { cn } from "@/lib/utils";
 
 const paths = {
+  globe:
+    "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a16 16 0 0 1 0 18 16 16 0 0 1 0-18Z",
   bed: "M3 18v3M21 18v3M3 18h18V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9ZM3 13h18M7 13v-3h4v3M13 13v-3h4v3",
   bath: "M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-3ZM3 12h18M6 20v2M18 20v2M6 12V5a2 2 0 0 1 4 0v1M8 6h4",
   area: "M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 3l6 6M15 15l6 6M7 9h2V7M15 17v-2h2",

@@ -1,5 +1,7 @@
 "use client";
-import Link from "next/link";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { ImportDuplicateReview } from "../data/duplicate-types";
 
@@ -14,27 +16,36 @@ export function LeadImportDuplicateWarning({
   onChange: (value: boolean) => void;
   disabled: boolean;
 }) {
+  const copy = useCrmCopy();
   if (!review.affectedRows) return null;
   return (
     <Alert role="status" aria-live="polite">
       <AlertDescription>
-        <p className="font-semibold">Possible duplicate phone numbers</p>
+        <p className="font-semibold">
+          {copy("Possible duplicate phone numbers")}
+        </p>
         <p className="mt-2">
-          {review.affectedRows} rows have matching phone numbers:{" "}
-          {review.existingMatchRows} match existing leads and{" "}
-          {review.withinFileRows} match other rows in this file. These counts
-          can overlap. Every valid row will create a separate lead.
+          {copy(
+            "Rows with matching phone numbers: {affected}. Matches with existing leads: {existing}. Matches within this file: {within}. These counts can overlap. Every valid row will create a separate lead.",
+            {
+              affected: review.affectedRows,
+              existing: review.existingMatchRows,
+              within: review.withinFileRows,
+            },
+          )}
         </p>
         <ul className="my-3 max-h-80 space-y-3 overflow-auto break-words">
           {review.warnings.map((warning) => (
             <li key={warning.rowNumber}>
               <p>
-                Row {warning.rowNumber}: {warning.canonicalPhone}
+                {copy("Row")}
+                {warning.rowNumber}: {warning.canonicalPhone}
               </p>
               {warning.existingMatchCount > 0 && (
                 <p>
-                  {warning.existingMatchCount} existing{" "}
-                  {warning.existingMatchCount === 1 ? "match" : "matches"}:{" "}
+                  {copy("Existing matches: {count}", {
+                    count: warning.existingMatchCount,
+                  })}{" "}
                   {warning.matches.map((match, index) => (
                     <span key={match.id}>
                       {index > 0 ? ", " : ""}
@@ -52,21 +63,27 @@ export function LeadImportDuplicateWarning({
                           className="sr-only"
                         >
                           {" "}
-                          (opens in a new tab)
+                          {copy("(opens in a new tab)")}
                         </span>
                       </Link>
                     </span>
                   ))}
                   {warning.existingMatchCount > warning.matches.length
-                    ? ` (showing ${warning.matches.length})`
+                    ? copy(" (showing {v0})", {
+                        v0: String(warning.matches.length),
+                      })
                     : ""}
                 </p>
               )}
               {warning.sameFileRowCount > 0 && (
                 <p>
-                  Also in rows {warning.sameFileRowNumbers.join(", ")}
+                  {copy("Also in rows")}
+                  {warning.sameFileRowNumbers.join(", ")}
                   {warning.sameFileRowCount > warning.sameFileRowNumbers.length
-                    ? ` (showing ${warning.sameFileRowNumbers.length} of ${warning.sameFileRowCount})`
+                    ? copy(" (showing {v0} of {v1})", {
+                        v0: String(warning.sameFileRowNumbers.length),
+                        v1: String(warning.sameFileRowCount),
+                      })
                     : ""}
                   .
                 </p>
@@ -76,8 +93,10 @@ export function LeadImportDuplicateWarning({
         </ul>
         {review.truncated && (
           <p>
-            Showing {review.warnings.length} of {review.warningCount} warning
-            rows. All rows were checked.
+            {copy(
+              "Showing {shown} of {total} warning rows. All rows were checked.",
+              { shown: review.warnings.length, total: review.warningCount },
+            )}
           </p>
         )}
         <label className="mt-4 flex items-start gap-3">
@@ -89,8 +108,9 @@ export function LeadImportDuplicateWarning({
             onChange={(event) => onChange(event.target.checked)}
           />
           <span>
-            I reviewed the duplicate phone warnings and want to import every
-            valid row as a separate lead.
+            {copy(
+              "I reviewed the duplicate phone warnings and want to import every valid row as a separate lead.",
+            )}
           </span>
         </label>
       </AlertDescription>

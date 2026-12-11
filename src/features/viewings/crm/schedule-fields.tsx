@@ -1,4 +1,6 @@
 "use client";
+import { crmValidationMessage, useCrmCopy } from "@/i18n/crm-copy";
+
 import type { UseFormReturn } from "react-hook-form";
 import { TextField } from "@/components/forms/fields";
 import type { ScheduleFields } from "../data/input";
@@ -9,32 +11,33 @@ export function ViewingScheduleFields({
   form: UseFormReturn<ScheduleFields>;
   disabled: boolean;
 }) {
+  const copy = useCrmCopy();
   return (
     <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-3">
       <legend className="mb-4 text-sm font-semibold">
-        When · Dubai time (UTC+4)
+        {copy("When · Dubai time (UTC+4)")}
       </legend>
       <TextField
         id="viewing-form-date"
-        label="Date"
+        label={copy("Date")}
         type="date"
         {...form.register("date")}
-        error={form.formState.errors.date?.message}
+        error={crmValidationMessage(copy, form.formState.errors.date?.message)}
       />
       <TextField
         id="viewing-start"
-        label="Start time"
+        label={copy("Start time")}
         type="time"
         {...form.register("start")}
-        error={form.formState.errors.start?.message}
+        error={crmValidationMessage(copy, form.formState.errors.start?.message)}
       />
       <TextField
         id="viewing-end"
-        label="End time"
+        label={copy("End time")}
         type="time"
         {...form.register("end")}
-        error={form.formState.errors.end?.message}
-        help="An earlier end time means the next day."
+        error={crmValidationMessage(copy, form.formState.errors.end?.message)}
+        help={copy("An earlier end time means the next day.")}
       />
     </fieldset>
   );

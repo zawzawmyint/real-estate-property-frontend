@@ -1,12 +1,16 @@
 "use client";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { commissionErrorMessage } from "./error-message";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api/transport";
 import { useClientReady } from "@/lib/use-client-ready";
 import { formatAed } from "./input";
-import { commissionsPath, DealLink } from "./presentation";
+import { CommissionRequestId, commissionsPath, DealLink } from "./presentation";
 import { lookupDealFromBrowser, readDealFromBrowser } from "./queries";
 import type {
   DealActionError,
@@ -33,17 +37,20 @@ export function useCommissionMutation(
   onSaved: (receipt: DealReceipt) => void,
   onOpenSavedDeal?: () => void,
 ) {
+  const copy = useCrmCopy();
+  const { locale } = copy;
   const router = useRouter();
   const ready = useClientReady();
   const [pending, startTransition] = useTransition();
   const [issue, setIssue] = useState<DealActionError>();
   const [review, setReview] = useState<Review>();
   const [reviewedTerms, setReviewedTerms] = useState<ManagerDeal>();
-  const [readError, setReadError] = useState(false);
+  const [readError, setReadError] = useState<{ requestId?: string }>();
   const guard = useRef(false);
   const lastIntent = useRef<DealIntent | undefined>(undefined);
   const mustReview =
     !!issue && (!!issue.uncertain || reviewCodes.has(issue.code));
+  useLocaleNavigationGuard({ pending, uncertain: mustReview });
   const denied = issue?.status === 401 || issue?.status === 403;
 
   function perform(intent: DealIntent) {
@@ -51,7 +58,7 @@ export function useCommissionMutation(
     setIssue(undefined);
     setReview(undefined);
     setReviewedTerms(undefined);
-    setReadError(false);
+    setReadError(undefined);
     startTransition(async () => {
       let result: DealResult;
       try {
@@ -61,7 +68,7 @@ export function useCommissionMutation(
           ok: false,
           error: {
             code: "UNCONFIRMED",
-            message: "The result could not be confirmed.",
+            message: copy("The result could not be confirmed."),
             uncertain: true,
           },
         };
@@ -79,7 +86,7 @@ export function useCommissionMutation(
     const intent = lastIntent.current;
     if (!intent || guard.current) return;
     guard.current = true;
-    setReadError(false);
+    setReadError(undefined);
     setReview(undefined);
     startTransition(async () => {
       try {
@@ -88,42 +95,60 @@ export function useCommissionMutation(
           setReview(
             result.deal
               ? {
-                  message:
+                  message: copy(
                     "A deal is already recorded for this lead. Review its saved terms.",
+                  ),
                   href: `${commissionsPath}/${result.deal.id}`,
                   blocked: true,
                 }
               : {
-                  message: "No saved deal was found for this lead.",
+                  message: copy("No saved deal was found for this lead."),
                   blocked: false,
                 },
           );
         } else {
           const detail = await readDealFromBrowser(intent.dealId);
           if (!("entries" in detail))
-            throw new Error("Manager access is required");
+            throw new Error(copy("Manager access is required"));
           if (intent.kind === "terms") setReviewedTerms(detail);
           if (intent.kind === "replace" && detail.replacedByDealId) {
             setReview({
-              message:
+              message: copy(
                 "This deal has a corrected record. Review the saved correction.",
+              ),
               href: `${commissionsPath}/${detail.replacedByDealId}`,
               blocked: true,
             });
           } else {
-            const terms = `Saved terms for ${detail.property.title}, recorded agent ${detail.agent.name}, agency commission ${formatAed(detail.commissionFils)} and agent entitlement ${formatAed(detail.agentEntitlementFils)}.`;
+            const terms = copy(
+              "Saved terms for {v0}, recorded agent {v1}, agency commission {v2} and agent entitlement {v3}.",
+              {
+                v0: `\u2068${detail.property.title}\u2069`,
+                v1: `\u2068${detail.agent.name}\u2069`,
+                v2: formatAed(detail.commissionFils, locale),
+                v3: formatAed(detail.agentEntitlementFils, locale),
+              },
+            );
             setReview({
               message:
                 intent.kind === "terms"
                   ? terms
-                  : `Saved collection ${formatAed(detail.collectedFils)} · agent paid ${formatAed(detail.paidFils)}. Open the current deal to review terms and history.`,
+                  : copy(
+                      "Saved collection {v0} · agent paid {v1}. Open the current deal to review terms and history.",
+                      {
+                        v0: formatAed(detail.collectedFils, locale),
+                        v1: formatAed(detail.paidFils, locale),
+                      },
+                    ),
               href: `${commissionsPath}/${detail.id}`,
               blocked: false,
             });
           }
         }
-      } catch {
-        setReadError(true);
+      } catch (error) {
+        setReadError({
+          requestId: error instanceof ApiError ? error.requestId : undefined,
+        });
       } finally {
         guard.current = false;
       }
@@ -146,9 +171,9 @@ export function useCommissionMutation(
   return {
     pending,
     closeBlocked: pending,
-    uncertain: Boolean(issue?.uncertain),
+    needsReview: mustReview,
     reviewedTerms,
-    reviewReadFailed: readError,
+    reviewReadFailed: !!readError,
     blocked: !ready || pending || mustReview || denied,
     acquire: () => {
       if (!ready || guard.current || pending || mustReview || denied)
@@ -163,11 +188,13 @@ export function useCommissionMutation(
     feedback: issue && (
       <Alert variant="destructive">
         <AlertDescription className="space-y-2">
-          <p>{issue.message}</p>
+          <p>{commissionErrorMessage(copy, issue)}</p>
+          <CommissionRequestId value={issue.requestId} />
           {issue.uncertain && (
             <p>
-              Your values are still here. Check the saved record before
-              retrying.
+              {copy(
+                "Your values are still here. Check the saved record before retrying.",
+              )}
             </p>
           )}
           {mustReview && (
@@ -178,7 +205,7 @@ export function useCommissionMutation(
                 disabled={pending}
                 onClick={inspect}
               >
-                Check saved record
+                {copy("Check saved record")}
               </Button>
               {review && !review.blocked && (
                 <Button
@@ -188,8 +215,8 @@ export function useCommissionMutation(
                   onClick={resume}
                 >
                   {issue.uncertain
-                    ? "Retry same submission"
-                    : "Refresh and review changes"}
+                    ? copy("Retry same submission")
+                    : copy("Refresh and review changes")}
                 </Button>
               )}
               {review?.href &&
@@ -200,23 +227,29 @@ export function useCommissionMutation(
                     disabled={pending}
                     onClick={onOpenSavedDeal}
                   >
-                    Open saved deal
+                    {copy("Open saved deal")}
                   </Button>
                 ) : (
-                  <DealLink href={review.href}>Open saved deal</DealLink>
+                  <DealLink href={review.href}>
+                    {copy("Open saved deal")}
+                  </DealLink>
                 ))}
             </div>
           )}
           {review && <p role="status">{review.message}</p>}
           {readError && (
             <p role="status">
-              The current record could not be checked. Try again before
-              submitting further changes.
+              {copy(
+                "The current record could not be checked. Try again before submitting further changes.",
+              )}{" "}
+              <CommissionRequestId value={readError.requestId} />
             </p>
           )}
           {denied && (
             <DealLink href={issue.status === 401 ? "/login" : commissionsPath}>
-              {issue.status === 401 ? "Sign in" : "Back to commissions"}
+              {issue.status === 401
+                ? copy("Sign in")
+                : copy("Back to commissions")}
             </DealLink>
           )}
         </AlertDescription>

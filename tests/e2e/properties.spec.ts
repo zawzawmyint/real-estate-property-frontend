@@ -202,7 +202,7 @@ for (const mode of ["create", "edit"] as const) {
       await route.continue();
     });
 
-    const title = page.getByLabel("Title", { exact: true });
+    const title = page.getByLabel("English title", { exact: true });
     const owner = page.getByLabel("Owner name", { exact: true });
     const phone = page.getByLabel("Owner phone", { exact: true });
     const save = page.getByRole("button", {
@@ -266,7 +266,7 @@ test("staff creates a draft in the real form and sees saved data after reload", 
     )
       browserWrites.push(`${request.method()} ${request.url()}`);
   });
-  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByLabel("English title", { exact: true }).fill(title);
 
   const createAction = page.waitForRequest(
     (request) =>
@@ -278,14 +278,18 @@ test("staff creates a draft in the real form and sees saved data after reload", 
     "/crm/properties/new",
   );
   await expect(page).toHaveURL(/\/crm\/properties\/[\w-]+\/edit$/);
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(title);
+  await expect(page.getByLabel("English title", { exact: true })).toHaveValue(
+    title,
+  );
   await page.reload();
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(title);
+  await expect(page.getByLabel("English title", { exact: true })).toHaveValue(
+    title,
+  );
   await page
     .getByLabel("Property type", { exact: true })
     .selectOption("apartment");
   await page
-    .getByLabel("Description", { exact: true })
+    .getByLabel("English description", { exact: true })
     .fill("A bright fictional home for the property form browser test.");
   await page.getByLabel("Price (AED)", { exact: true }).fill("1234567.89");
   await page.getByLabel("City", { exact: true }).fill("Dubai");
@@ -480,7 +484,7 @@ for (const role of ["admin", "manager"]) {
     await expect(page).toHaveURL(
       `${origin}/crm/properties/${property.id}/edit`,
     );
-    await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+    await expect(page.getByLabel("English title", { exact: true })).toHaveValue(
       property.title,
     );
     await page
@@ -586,7 +590,7 @@ test("Manager archives and restores while only Admin can confirm permanent delet
 
   await page.goto(`/crm/properties/${property.id}/edit`);
   await page
-    .getByLabel("Description", { exact: true })
+    .getByLabel("English description", { exact: true })
     .fill("An unsaved description stays editable.");
   await page.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(
@@ -594,9 +598,9 @@ test("Manager archives and restores while only Admin can confirm permanent delet
       .getByRole("alert")
       .filter({ hasText: "Save your changes before changing" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Description", { exact: true })).toHaveValue(
-    "An unsaved description stays editable.",
-  );
+  await expect(
+    page.getByLabel("English description", { exact: true }),
+  ).toHaveValue("An unsaved description stays editable.");
   expect(
     (
       await (
@@ -733,7 +737,7 @@ test("pending action draft save prevents duplicate writes and retains input on s
 
   const title = `Preserve draft ${randomUUID()}`;
 
-  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByLabel("English title", { exact: true }).fill(title);
 
   const backend = await holdBackend(page, {
     method: "POST",
@@ -766,14 +770,16 @@ test("pending action draft save prevents duplicate writes and retains input on s
       path: testInfo.outputPath("crm-saving-spinner.png"),
       fullPage: true,
     });
-    await page.getByLabel("Title", { exact: true }).press("Enter");
+    await page.getByLabel("English title", { exact: true }).press("Enter");
     await backend.release();
     await expect(
       page
         .getByRole("alert")
         .filter({ hasText: "The property service is unavailable." }),
     ).toBeVisible();
-    await expect(page.getByLabel("Title", { exact: true })).toHaveValue(title);
+    await expect(page.getByLabel("English title", { exact: true })).toHaveValue(
+      title,
+    );
     await expect(page).toHaveURL(/\/crm\/properties\/new$/);
     expect(await backend.hits()).toBe(1);
     expect(actions).toBe(1);
@@ -1127,4 +1133,65 @@ test("photo action accepts a valid 5 MiB PNG and rejects an oversized selection"
   ).json();
 
   expect(unchanged.photos).toHaveLength(1);
+});
+
+test("keeps language and the property editor locked after a lost update until readback", async ({
+  page,
+}) => {
+  await signIn(page);
+  const property = await createProperty(page, 0);
+  const path = "/crm/properties/" + property.id + "/edit";
+  await page.goto(path);
+
+  const title = page.getByLabel("English title");
+  const save = page.getByRole("button", { name: "Save changes" });
+  const reload = page.getByRole("button", { name: "Reload saved property" });
+  const changed = property.title + " updated";
+  await expect(save).toBeEnabled();
+  await title.fill(changed);
+
+  await page.route("**" + path, async (route) => {
+    if (
+      route.request().method() !== "POST" ||
+      !route.request().headers()["next-action"]
+    ) {
+      await route.continue();
+      return;
+    }
+    const result = await route.fetch();
+    expect(result.ok()).toBe(true);
+    await route.abort("failed");
+  });
+
+  await save.click();
+  await expect(
+    page.getByText(/The action could not be confirmed/),
+  ).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(title).toBeDisabled();
+  await expect(reload).toBeEnabled();
+
+  const writesBefore = await page.context().cookies();
+  const switcher = page.getByRole("button", { name: "Switch to Arabic" });
+  if (!(await switcher.isVisible())) {
+    await page.getByRole("button", { name: "Staff account" }).click();
+  }
+  await switcher.click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+  await page.keyboard.press("Escape");
+  expect(
+    (await page.context().cookies()).find(
+      (cookie) => cookie.name === "NEXT_LOCALE",
+    )?.value,
+  ).toBe(writesBefore.find((cookie) => cookie.name === "NEXT_LOCALE")?.value);
+
+  await page.unroute("**" + path);
+  await reload.click();
+  await expect(title).toHaveValue(changed);
+  await expect(save).toBeEnabled();
+  if (!(await switcher.isVisible())) {
+    await page.getByRole("button", { name: "Staff account" }).click();
+  }
+  await switcher.click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/ar" + path);
 });
