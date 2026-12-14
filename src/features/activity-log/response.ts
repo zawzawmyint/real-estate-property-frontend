@@ -42,7 +42,7 @@ const eventSchema = z.object({
   actor: z.union([
     identity.extend({ kind: z.literal("staff") }),
     z.object({
-      kind: z.enum(["website", "system"]),
+      kind: z.enum(["website", "system", "client"]),
       name: z.null(),
       role: z.null(),
       id: z.null(),

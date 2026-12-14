@@ -70,7 +70,10 @@ export interface components {
       | "viewing_rescheduled"
       | "viewing_cancelled"
       | "task_due_soon"
-      | "website_inquiry_received";
+      | "website_inquiry_received"
+      | "document_submitted"
+      | "document_replaced"
+      | "documents_completed";
     NotificationItem: {
       /** Format: uuid */
       id: string;

@@ -30,3 +30,7 @@ API parity, lint, formatting, typecheck, 440 unit tests and the production build
 ## Risks and rollout
 
 This backend extension requires no frontend product deployment or migration. Reassess this spec if a later change modifies any HTTP contract. Backend owns SMTP/Redis activation and queue migration.
+
+## P3-02 integration requirements
+
+Require DOCUMENTS_ENABLED and EMAIL_DOCUMENT_NOTIFICATIONS_ENABLED for document mail. Recheck the verified client, link generation, active lead and event state before sending or replay. Use only the authenticated portal path and fixed English copy. No file data, reasons, messages or bearer URLs. See [private document uploads](../private-document-uploads/spec.md) for validation and rollout status.

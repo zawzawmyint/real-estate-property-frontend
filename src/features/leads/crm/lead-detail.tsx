@@ -94,6 +94,7 @@ export function LeadDetail({
   back,
   saved,
   viewings,
+  documents,
   tasks,
   portalStatus,
   dealLookup,
@@ -104,6 +105,7 @@ export function LeadDetail({
   back: string;
   saved: boolean;
   viewings?: ReactNode;
+  documents?: ReactNode;
   tasks?: ReactNode;
   portalStatus?: Promise<LinkStatus | null | false>;
   dealLookup?: DealByLead | null;
@@ -500,23 +502,25 @@ export function LeadDetail({
             </dl>
           </LeadSection>
           {portalStatus !== undefined && (
-            <Suspense
-              fallback={
-                <span role="status" className="sr-only">
-                  {copy("Loading client connection…")}
-                </span>
-              }
-            >
-              <LeadConnection
-                key={lead.id + ":" + lead.version}
-                id={lead.id}
-                email={lead.email}
-                version={lead.version}
-                serverVersion={initialLead.version}
-                manager={manager}
-                status={portalStatus}
-              />
-            </Suspense>
+            <div id="lead-connection">
+              <Suspense
+                fallback={
+                  <span role="status" className="sr-only">
+                    {copy("Loading client connection…")}
+                  </span>
+                }
+              >
+                <LeadConnection
+                  key={lead.id + ":" + lead.version}
+                  id={lead.id}
+                  email={lead.email}
+                  version={lead.version}
+                  serverVersion={initialLead.version}
+                  manager={manager}
+                  status={portalStatus}
+                />
+              </Suspense>
+            </div>
           )}
           <LeadSection title={copy("Requirements")}>
             <p className="text-sm">
@@ -749,6 +753,7 @@ export function LeadDetail({
             )}
             {tasks}
           </section>
+          {documents}
           <LeadSection
             title={copy("Viewings")}
             description={copy(

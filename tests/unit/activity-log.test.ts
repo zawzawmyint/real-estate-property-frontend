@@ -6,6 +6,8 @@ import { auditFormSchema } from "@/features/activity-log/input";
 import { expect, it } from "vitest";
 import {
   parseAuditFilters,
+  readable,
+  actions,
   dateRange,
   targetHref,
   auditValue,
@@ -198,4 +200,23 @@ it("only localizes timestamps for viewing and task date fields", () => {
   expect(auditValue("title", value)).toBe(value);
   for (const field of ["startsAt", "endsAt", "dueAt"])
     expect(auditValue(field, value)).toBe("26 Nov 2026, 04:00:00 Dubai");
+});
+
+it("links document activity to the lead and translates the client source and every document action", () => {
+  const id = "01234567-89ab-4def-abcd-0123456789ab";
+  expect(targetHref("document", id, true)).toBe("/crm/leads/" + id);
+  expect(
+    parseAuditFilters({
+      actorKind: "client",
+      entityType: "document",
+      action: "document.submitted",
+    }),
+  ).toMatchObject({ filters: { actorKind: "client" } });
+  for (const value of [
+    "document",
+    "client",
+    ...actions.filter((action) => action.startsWith("document.")),
+  ]) {
+    expect(readable(value, "ar")).toMatch(/[\u0600-\u06ff]/);
+  }
 });

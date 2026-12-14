@@ -15,6 +15,7 @@ for (const domain of [
   "deal-commissions",
   "notifications",
   "record-audit-log",
+  "private-document-uploads",
 ]) {
   const schema = new URL(
     `../docs/contracts/${domain}.openapi.yaml`,

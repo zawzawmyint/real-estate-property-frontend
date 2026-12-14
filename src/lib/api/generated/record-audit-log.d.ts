@@ -68,12 +68,27 @@ export interface components {
       | "deal.entry_voided"
       | "deal.voided"
       | "deal.replaced"
+      | "document.created"
+      | "document.replaced"
+      | "document.requested"
+      | "document.submitted"
+      | "document.resubmitted"
+      | "document.verified"
+      | "document.rejected"
+      | "document.shared"
+      | "document.revoked"
+      | "document.cancelled"
+      | "document.reminded"
+      | "document.reassigned"
+      | "document.preview"
+      | "document.download"
+      | "document.completed"
       | "import.completed";
     /** @enum {string} */
     AuditEntityType:
-      "property" | "lead" | "viewing" | "task" | "deal" | "import";
+      "property" | "lead" | "viewing" | "task" | "deal" | "import" | "document";
     /** @enum {string} */
-    AuditActorKind: "staff" | "website" | "system";
+    AuditActorKind: "staff" | "website" | "system" | "client";
     AuditValue: null | boolean | number | string | string[];
     AuditChange:
       | {
@@ -90,7 +105,7 @@ export interface components {
         };
     AuditActor: {
       /** @enum {string} */
-      kind: "staff" | "website" | "system";
+      kind: "staff" | "website" | "system" | "client";
       id: string | null;
       name: string | null;
       role: ("admin" | "manager" | "agent") | null;
@@ -171,7 +186,7 @@ export interface operations {
         from: string;
         to: string;
         actorId?: string;
-        actorKind?: "staff" | "website" | "system";
+        actorKind?: "staff" | "website" | "system" | "client";
         entityType?: components["schemas"]["AuditEntityType"];
         entityId?: string;
         action?: components["schemas"]["AuditAction"];

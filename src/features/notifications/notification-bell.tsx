@@ -51,6 +51,21 @@ const presentation = {
     icon: "clock",
     resource: "task",
   },
+  document_submitted: {
+    title: "Document submitted",
+    icon: "leads",
+    resource: "lead",
+  },
+  document_replaced: {
+    title: "Document replaced",
+    icon: "leads",
+    resource: "lead",
+  },
+  documents_completed: {
+    title: "All requested documents verified",
+    icon: "leads",
+    resource: "lead",
+  },
   website_inquiry_received: {
     title: "New website inquiry",
     icon: "leads",

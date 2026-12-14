@@ -106,6 +106,8 @@ function ConnectionPanel({
         setLocal({ source, value });
         setUnresolved(uncertainWrite && value === null);
       } finally {
+        if (operation?.kind === "unlink")
+          window.dispatchEvent(new Event("lead-link-changed"));
         setConfirm(false);
         guard.current = false;
       }
@@ -133,7 +135,9 @@ function ConnectionPanel({
           {manager &&
             (confirm ? (
               <div className="space-y-2">
-                <p className="text-sm">{t("unlinkQuestion")}</p>
+                <p className="text-sm">
+                  {t("unlinkQuestion")} {t("unlinkDocuments")}
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     disabled={disabled}

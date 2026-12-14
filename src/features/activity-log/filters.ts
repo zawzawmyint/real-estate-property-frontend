@@ -21,6 +21,7 @@ export const entities = [
   "viewing",
   "task",
   "deal",
+  "document",
   "import",
 ] as const;
 export const actions = [
@@ -52,6 +53,21 @@ export const actions = [
   "deal.entry_voided",
   "deal.voided",
   "deal.replaced",
+  "document.created",
+  "document.replaced",
+  "document.requested",
+  "document.submitted",
+  "document.resubmitted",
+  "document.verified",
+  "document.rejected",
+  "document.shared",
+  "document.revoked",
+  "document.cancelled",
+  "document.reminded",
+  "document.reassigned",
+  "document.preview",
+  "document.download",
+  "document.completed",
   "import.completed",
 ] as const;
 const day = 86400000;
@@ -93,7 +109,7 @@ export const auditFiltersSchema = z
       .max(128)
       .refine((v) => !!v.trim())
       .optional(),
-    actorKind: z.enum(["staff", "website", "system"]).optional(),
+    actorKind: z.enum(["staff", "website", "system", "client"]).optional(),
     entityType: z.enum(entities).optional(),
     entityId: z.uuid().optional(),
     action: z.enum(actions).optional(),
@@ -163,6 +179,7 @@ export function targetHref(
   const paths = {
     property: "properties",
     lead: "leads",
+    document: "leads",
     task: "tasks",
     viewing: "viewings",
     deal: "commissions",

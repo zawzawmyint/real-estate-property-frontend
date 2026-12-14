@@ -48,3 +48,7 @@ Deploy the backend migration and routes before the client. The stream returns `C
 ## Implementation evidence
 
 The implementation and frontend contract snapshot are verified. P2-02 is checked in the roadmap. Viewing, task-reminder and staff-inquiry alerts are verified supplemental slices; they do not implement an email/WhatsApp auto-reply, notification preferences, or deployed production ingress. The backend Redis transport follow-up is locally verified without frontend production changes.
+
+## P3-02 integration requirements
+
+Send document_submitted, document_replaced and documents_completed to the current agent or active management for unassigned leads. Keep the existing lead link and omit document identifiers and content. Hide closed and transferred records. See [private document uploads](../private-document-uploads/spec.md) for validation and rollout status.
