@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import type { PublicAgentSummary } from "../data/types";
@@ -34,6 +35,7 @@ function PortraitContent({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const t = useTranslations("public.agentPortrait");
   const imageRef = useCallback((image: HTMLImageElement | null) => {
     if (image?.complete && image.naturalWidth === 0) setFailed(true);
   }, []);
@@ -57,7 +59,7 @@ function PortraitContent({
           src={agent.portrait.src}
           width={agent.portrait.width}
           height={agent.portrait.height}
-          alt={`Portrait of ${agent.name}`}
+          alt={t("alt", { name: agent.name })}
           sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
@@ -67,7 +69,7 @@ function PortraitContent({
       ) : (
         <div
           role="img"
-          aria-label={`${agent.name}. Portrait unavailable`}
+          aria-label={t("unavailableNamed", { name: agent.name })}
           className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center text-primary"
         >
           <span
@@ -77,7 +79,7 @@ function PortraitContent({
             {initials}
           </span>
           <span className="text-sm text-muted-foreground">
-            Portrait unavailable
+            {t("unavailable")}
           </span>
         </div>
       )}

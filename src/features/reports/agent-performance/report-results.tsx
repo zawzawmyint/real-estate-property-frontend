@@ -1,5 +1,10 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+
+import { getCrmCopy } from "@/i18n/crm-copy-server";
+
+import { useCrmCopy, type CrmCopy } from "@/i18n/crm-copy";
+import { Link } from "@/i18n/navigation";
+import { redirect } from "@/i18n/navigation";
 import { CollectionPagination } from "@/components/crm/collection-pagination";
 import { DataTable, type DataColumn } from "@/components/crm/data-table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,65 +28,69 @@ import type {
   ReportProblem,
 } from "./response";
 import { getAgentPerformanceReport } from "./server";
+import { availabilityLabels } from "./availability-labels";
 
-const availabilityLabels = {
-  active: "Active",
-  inactive: "Inactive",
-  former: "Former agent",
-};
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Dubai",
-  dateStyle: "medium",
-  timeStyle: "medium",
-});
+const dateTime = (locale: "en" | "ar") =>
+  new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-AE-u-ca-gregory-nu-latn" : "en-GB",
+    {
+      timeZone: "Asia/Dubai",
+      dateStyle: "medium",
+      timeStyle: "medium",
+    },
+  );
 
-const columns: DataColumn<AgentPerformanceRow>[] = [
+const reportColumns = (copy: CrmCopy): DataColumn<AgentPerformanceRow>[] => [
   {
     id: "agent",
-    header: "Agent",
+    header: copy("Agent"),
     className: "min-w-40 max-w-56 whitespace-normal",
     cell: ({ agent }) => (
       <>
         <p className="wrap-anywhere font-medium">{agent.name}</p>
         <p className="text-xs text-muted-foreground">
-          {availabilityLabels[agent.availability]}
+          {copy(availabilityLabels[agent.availability])}
         </p>
       </>
     ),
   },
-  { id: "handled", header: "Leads handled", cell: (row) => row.leadsHandled },
-  { id: "deals", header: "Deals closed", cell: (row) => row.dealsClosed },
+  {
+    id: "handled",
+    header: copy("Leads handled"),
+    cell: (row) => row.leadsHandled,
+  },
+  { id: "deals", header: copy("Deals closed"), cell: (row) => row.dealsClosed },
   {
     id: "episodes",
-    header: "Assignment episodes",
+    header: copy("Assignment episodes"),
     cell: (row) => row.assignmentEpisodes,
   },
   {
     id: "average",
-    header: "Average first recorded follow-up",
+    header: copy("Average first recorded follow-up"),
     headerClassName: "min-w-44 whitespace-normal",
     cell: (row) => (
       <>
         <p className="tabular-nums">
-          {formatFollowUpDuration(row.averageFirstFollowUpSeconds)}
+          {formatFollowUpDuration(row.averageFirstFollowUpSeconds, copy.locale)}
         </p>
         <p className="text-xs text-muted-foreground">
           {row.completedFollowUps === 1
-            ? "1 completed episode"
-            : `${row.completedFollowUps} completed episodes`}
+            ? copy("1 completed episode")
+            : copy("{v0} completed episodes", { v0: row.completedFollowUps })}
         </p>
       </>
     ),
   },
   {
     id: "awaiting",
-    header: "Without recorded follow-up",
+    header: copy("Without recorded follow-up"),
     headerClassName: "min-w-36 whitespace-normal",
     cell: (row) => row.awaitingFollowUp,
   },
   {
     id: "ended",
-    header: "Ended without follow-up",
+    header: copy("Ended without follow-up"),
     headerClassName: "min-w-32 whitespace-normal",
     cell: (row) => row.endedWithoutFollowUp,
   },
@@ -105,16 +114,17 @@ function ReportFailure({
   problem: Exclude<ReportProblem, "sign-in">;
   filters: ReportFilters;
 }) {
+  const copy = useCrmCopy();
   const canClear =
     filters.agentId !== undefined &&
     (problem === "forbidden" || problem === "unknown-agent");
   return (
     <Alert variant="destructive">
       <AlertDescription className="space-y-2">
-        <div>{problemMessages[problem]}</div>
+        <div>{copy(problemMessages[problem])}</div>
         {problem === "unavailable" && (
           <Button type="button" variant="outline" size="sm" data-report-retry>
-            Retry report
+            {copy("Retry report")}
           </Button>
         )}
         {canClear && (
@@ -122,7 +132,7 @@ function ReportFailure({
             href={reportHref({ ...filters, agentId: undefined, page: 1 })}
             data-report-clear
           >
-            Clear agent selection
+            {copy("Clear agent selection")}
           </Link>
         )}
       </AlertDescription>
@@ -135,25 +145,30 @@ function ReportCoverage({
 }: {
   coverage: AgentPerformanceReport["coverage"];
 }) {
+  const copy = useCrmCopy();
   return (
     <Alert role="note">
       <AlertDescription>
         <p>
           <strong className="font-semibold text-foreground">
-            Coverage limits.
+            {copy("Coverage limits.")}
           </strong>{" "}
-          Incomplete or ambiguous history can omit recorded work, including
-          cases whose impact cannot be counted.
+          {copy(
+            "Incomplete or ambiguous history can omit recorded work, including cases whose impact cannot be counted.",
+          )}
         </p>
         {coverage.hasLimitations && (
           <ul className="list-disc space-y-1 ps-5">
-            <li>Excluded actions · {coverage.excludedActionCount}</li>
             <li>
-              Excluded assignment episodes ·{" "}
+              {copy("Excluded actions ·")} {coverage.excludedActionCount}
+            </li>
+            <li>
+              {copy("Excluded assignment episodes ·")}{" "}
               {coverage.excludedAssignmentEpisodeCount}
             </li>
             <li>
-              Unattributed first wins · {coverage.unattributedFirstWinCount}
+              {copy("Unattributed first wins ·")}
+              {coverage.unattributedFirstWinCount}
             </li>
           </ul>
         )}
@@ -172,6 +187,7 @@ export async function ReportResults({ filters }: { filters: ReportFilters }) {
 }
 
 async function readReportContent(filters: ReportFilters) {
+  const copy = await getCrmCopy();
   let staff;
   try {
     staff = await requireStaffSession();
@@ -182,7 +198,8 @@ async function readReportContent(filters: ReportFilters) {
 
   const result = await getAgentPerformanceReport(filters, staff);
   if ("problem" in result) {
-    if (result.problem === "sign-in") redirect("/login");
+    if (result.problem === "sign-in")
+      return redirect({ href: "/login", locale: await getLocale() });
     return <ReportFailure problem={result.problem} filters={filters} />;
   }
   const { report } = result;
@@ -201,26 +218,30 @@ async function readReportContent(filters: ReportFilters) {
         )}
         <div className="space-y-1">
           <h2 id="performance-results" className="text-xl font-semibold">
-            {report.scope === "mine" ? "Your results" : "Agent results"}
+            {report.scope === "mine"
+              ? copy("Your results")
+              : copy("Agent results")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Generated{" "}
+            {copy("Generated")}{" "}
             <time dateTime={report.generatedAt}>
-              {dateTime.format(new Date(report.generatedAt))}
+              {dateTime(copy.locale).format(new Date(report.generatedAt))}
             </time>
-            {" · "}As of{" "}
+            {" · "}
+            {copy("As of")}{" "}
             <time dateTime={report.asOf}>
-              {dateTime.format(new Date(report.asOf))}
+              {dateTime(copy.locale).format(new Date(report.asOf))}
             </time>
-            {" · Dubai time"}
+            {" · "}
+            {copy("Dubai time")}
           </p>
         </div>
         <DataTable
-          label="Agent performance metrics"
-          scrollLabel="Scrollable agent performance table"
+          label={copy("Agent performance metrics")}
+          scrollLabel={copy("Scrollable agent performance table")}
           variant="workspace"
           rows={report.items}
-          columns={columns}
+          columns={reportColumns(copy)}
           getRowKey={(row) => row.agent.id}
           empty={
             <p
@@ -228,8 +249,10 @@ async function readReportContent(filters: ReportFilters) {
               className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground"
             >
               {report.total > 0
-                ? "No agents on this page. Choose another page to see results."
-                : "No matching agents for these dates."}
+                ? copy(
+                    "No agents on this page. Choose another page to see results.",
+                  )
+                : copy("No matching agents for these dates.")}
             </p>
           }
         />

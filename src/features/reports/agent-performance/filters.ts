@@ -101,7 +101,10 @@ export function reportHref(filters: ReportFilters) {
   return `${reportPath}?${reportQuery(filters)}`;
 }
 
-export function formatFollowUpDuration(seconds: number | null) {
+export function formatFollowUpDuration(
+  seconds: number | null,
+  locale: "en" | "ar" = "en",
+) {
   if (seconds === null) return "—";
   const units = [
     [Math.floor(seconds / 86400), "d"],
@@ -112,7 +115,10 @@ export function formatFollowUpDuration(seconds: number | null) {
   return (
     units
       .filter(([value]) => value > 0)
-      .map(([value, unit]) => `${value}${unit}`)
-      .join(" ") || "0s"
+      .map(
+        ([value, unit]) =>
+          `${value}${locale === "ar" ? { d: "ي", h: "س", m: "د", s: "ث" }[unit] : unit}`,
+      )
+      .join(" ") || (locale === "ar" ? "0ث" : "0s")
   );
 }

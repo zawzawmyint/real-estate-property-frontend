@@ -46,6 +46,7 @@ export type DealIntent =
 export type DealActionError = {
   code: string;
   message: string;
+  requestId?: string;
   status?: number;
   uncertain?: boolean;
 };

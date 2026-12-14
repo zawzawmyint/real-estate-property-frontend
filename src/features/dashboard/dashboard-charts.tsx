@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import {
   Bar,
@@ -28,17 +29,18 @@ function CountList({
   counts: { label: string; count: number }[];
   horizontal: boolean;
 }) {
+  const copy = useCrmCopy();
   return (
     <dl
-      aria-label={`${title} counts`}
+      aria-label={copy("{v0} counts", { v0: String(title) })}
       className={`mt-7 grid gap-x-4 gap-y-4 border-t border-border/70 pt-5 ${horizontal ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-3"}`}
     >
       {counts.map(({ label, count }) => (
-        <div key={label} className="min-w-0">
+        <div key={copy(label)} className="min-w-0">
           <dt
             className={`text-xs leading-5 text-muted-foreground ${horizontal ? "min-h-10" : ""}`}
           >
-            {label}
+            {copy(label)}
           </dt>
           <dd className="mt-1 text-lg font-semibold tabular-nums">
             {formatCount(count)}
@@ -64,6 +66,7 @@ function DistributionChart({
   horizontal?: boolean;
   empty: boolean;
 }) {
+  const copy = useCrmCopy();
   return (
     <section aria-labelledby={id} className="min-w-0">
       <Card className="h-full gap-0 rounded-xl shadow-none">
@@ -76,17 +79,23 @@ function DistributionChart({
           </p>
           {empty ? (
             <div className="mt-5 flex h-64 items-center justify-center rounded-lg border border-dashed border-border bg-background px-5 text-center text-sm text-muted-foreground">
-              No leads yet. Counts will appear here as leads are added.
+              {copy(
+                "No leads yet. Counts will appear here as leads are added.",
+              )}
             </div>
           ) : (
             <ChartContainer
-              config={chartConfig}
+              dir="ltr"
+              config={{ count: { ...chartConfig.count, label: copy("Leads") } }}
               className="mt-5 h-64 w-full min-w-0 aspect-auto sm:h-72"
-              aria-label={`${title} bar chart`}
+              aria-label={copy("{v0} bar chart", { v0: String(title) })}
             >
               <BarChart
                 accessibilityLayer
-                data={counts}
+                data={counts.map((item) => ({
+                  ...item,
+                  label: copy(item.label),
+                }))}
                 layout={horizontal ? "vertical" : "horizontal"}
                 margin={
                   horizontal
@@ -138,7 +147,13 @@ function DistributionChart({
                 )}
                 <ChartTooltip
                   cursor={{ fill: "var(--muted)", fillOpacity: 0.5 }}
-                  content={<ChartTooltipContent />}
+                  content={
+                    <ChartTooltipContent
+                      className={
+                        copy.locale === "ar" ? "[direction:rtl]" : undefined
+                      }
+                    />
+                  }
                 />
                 <Bar
                   dataKey="count"
@@ -165,19 +180,22 @@ function DistributionChart({
 }
 
 export function DashboardCharts({ summary }: { summary: DashboardSummary }) {
+  const copy = useCrmCopy();
   return (
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
       <DistributionChart
         id="dashboard-sources"
-        title="Leads by source"
-        description={`${formatCount(summary.totalLeads)} total leads · All time`}
+        title={copy("Leads by source")}
+        description={copy("{v0} total leads · All time", {
+          v0: String(formatCount(summary.totalLeads)),
+        })}
         counts={sourceCounts(summary.leadsBySource)}
         empty={summary.totalLeads === 0}
       />
       <DistributionChart
         id="dashboard-stages"
-        title="Pipeline by stage"
-        description="Current stages · All time"
+        title={copy("Pipeline by stage")}
+        description={copy("Current stages · All time")}
         counts={stageCounts(summary.pipelineByStage)}
         horizontal
         empty={summary.totalLeads === 0}

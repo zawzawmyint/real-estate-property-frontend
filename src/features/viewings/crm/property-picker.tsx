@@ -1,4 +1,7 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
+import { propertyContent } from "@/features/properties/shared/property-content";
 import { useEffect, useState } from "react";
 import { TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
@@ -15,10 +18,11 @@ export function ViewingPropertyPicker({
   onChange,
 }: {
   value: string;
-  currentLabel: string;
+  currentLabel: ReturnType<typeof propertyContent>;
   disabled: boolean;
-  onChange: (id: string, title: string) => void;
+  onChange: (id: string, title: ReturnType<typeof propertyContent>) => void;
 }) {
+  const copy = useCrmCopy();
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PropertyList<StaffProperty>>();
@@ -36,7 +40,7 @@ export function ViewingPropertyPicker({
         })
         .catch(() => {
           if (!controller.signal.aborted)
-            setError("Properties could not be loaded.");
+            setError(copy("Properties could not be loaded."));
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
@@ -46,12 +50,12 @@ export function ViewingPropertyPicker({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [q, page, retry]);
+  }, [q, page, retry, copy]);
   return (
     <div className="space-y-3">
       <TextField
         id="viewing-property-search"
-        label="Search properties"
+        label={copy("Search properties")}
         value={q}
         maxLength={120}
         disabled={disabled}
@@ -59,17 +63,23 @@ export function ViewingPropertyPicker({
           setQ(e.target.value);
           setPage(1);
         }}
-        help="Published, available properties only."
+        help={copy("Published, available properties only.")}
       />
       <fieldset
         disabled={disabled || loading}
         className="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-border p-3"
       >
-        <legend className="sr-only">Choose a property</legend>
+        <legend className="sr-only">{copy("Choose a property")}</legend>
         {value && !data?.items.some((item) => item.id === value) && (
           <label className="flex min-h-11 items-center gap-3 rounded-md bg-muted p-3">
             <input type="radio" name="booking-property" checked readOnly />
-            <span className="text-sm break-words">{currentLabel}</span>
+            <span
+              className="text-sm break-words"
+              lang={currentLabel.lang}
+              dir={currentLabel.dir}
+            >
+              {currentLabel.text}
+            </span>
           </label>
         )}
         {!loading &&
@@ -82,13 +92,28 @@ export function ViewingPropertyPicker({
                 className="mt-1 accent-primary"
                 type="radio"
                 name="booking-property"
-                aria-label={item.title}
+                aria-label={
+                  propertyContent(item.title, item.titleAr, copy.locale).text
+                }
                 checked={value === item.id}
-                onChange={() => onChange(item.id, item.title)}
+                onChange={() =>
+                  onChange(
+                    item.id,
+                    propertyContent(item.title, item.titleAr, copy.locale),
+                  )
+                }
               />
               <span className="min-w-0">
-                <span className="block text-sm font-medium break-words">
-                  {item.title}
+                <span
+                  className="block text-sm font-medium break-words"
+                  lang={
+                    propertyContent(item.title, item.titleAr, copy.locale).lang
+                  }
+                  dir={
+                    propertyContent(item.title, item.titleAr, copy.locale).dir
+                  }
+                >
+                  {propertyContent(item.title, item.titleAr, copy.locale).text}
                 </span>
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {[item.community, item.city].filter(Boolean).join(", ")}
@@ -98,12 +123,12 @@ export function ViewingPropertyPicker({
           ))}
         {loading && (
           <p role="status" className="p-3 text-sm text-muted-foreground">
-            Loading properties…
+            {copy("Loading properties…")}
           </p>
         )}
         {!loading && !error && data?.items.length === 0 && (
           <p className="p-3 text-sm text-muted-foreground">
-            No bookable properties match your search.
+            {copy("No bookable properties match your search.")}
           </p>
         )}
       </fieldset>
@@ -116,7 +141,7 @@ export function ViewingPropertyPicker({
               variant="outline"
               onClick={() => setRetry((n) => n + 1)}
             >
-              Retry properties
+              {copy("Retry properties")}
             </Button>
           </AlertDescription>
         </Alert>
@@ -129,10 +154,13 @@ export function ViewingPropertyPicker({
             disabled={disabled || loading || page === 1}
             onClick={() => setPage(page - 1)}
           >
-            Previous properties
+            {copy("Previous properties")}
           </Button>
           <span>
-            Page {page} of {Math.ceil(data.total / data.pageSize)}
+            {copy("Page {page} of {pages}", {
+              page,
+              pages: Math.ceil(data.total / data.pageSize),
+            })}
           </span>
           <Button
             type="button"
@@ -140,7 +168,7 @@ export function ViewingPropertyPicker({
             disabled={disabled || loading || page * data.pageSize >= data.total}
             onClick={() => setPage(page + 1)}
           >
-            Next properties
+            {copy("Next properties")}
           </Button>
         </div>
       )}

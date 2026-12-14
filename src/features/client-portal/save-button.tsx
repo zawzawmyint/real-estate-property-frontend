@@ -1,7 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { useClientReady } from "@/lib/use-client-ready";
 import { changeSave } from "./actions";
@@ -20,22 +22,26 @@ export function SaveButton({
   returnTo?: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("portal.save");
   const ready = useClientReady();
   const [saved, setSaved] = useState(initialSaved);
   const [message, setMessage] = useState("");
+  const [unresolved, setUnresolved] = useState(false);
   const [expired, setExpired] = useState(false);
   const [accountChanged, setAccountChanged] = useState(false);
   const [pending, startTransition] = useTransition();
   const guard = useRef(false);
-  async function reconcile() {
+  useLocaleNavigationGuard({ pending, uncertain: unresolved });
+  async function reconcile(uncertainWrite: boolean) {
     const latest = await readSaveState(id, clientId).catch(() => null);
     setSaved(latest);
+    setUnresolved(latest === null && uncertainWrite);
     setMessage(
       latest === null
-        ? "We couldn’t check this saved property."
+        ? t("readFailed")
         : latest
-          ? "This property is saved."
-          : "This property is not saved.",
+          ? t("savedState")
+          : t("unsavedState"),
     );
     if (latest !== null) startTransition(() => router.refresh());
   }
@@ -45,36 +51,32 @@ export function SaveButton({
     startTransition(async () => {
       try {
         if (saved === null) {
-          await reconcile();
+          await reconcile(unresolved);
           return;
         }
         const next = !saved;
         const result = await changeSave(id, next, clientId);
         if (result.ok) {
           setSaved(next);
-          setMessage(next ? "Property saved." : "Property removed.");
+          setMessage(next ? t("saved") : t("removed"));
           startTransition(() => router.refresh());
         } else if (result.code === "ACCOUNT_CHANGED") {
           setAccountChanged(true);
-          setMessage(
-            "Your account changed. Refresh before updating saved properties.",
-          );
+          setMessage(t("accountChanged"));
         } else if (result.uncertain) {
-          await reconcile();
+          await reconcile(true);
         } else if (
           result.code === "UNAUTHENTICATED" ||
           result.code === "UNAUTHORIZED"
         ) {
           setExpired(true);
-          setMessage("Your session expired.");
+          setMessage(t("expired"));
         } else
           setMessage(
-            result.code === "SAVED_PROPERTY_LIMIT"
-              ? "You have 200 saved properties. Remove one to save another."
-              : "We couldn’t update this property. Refresh and try again.",
+            result.code === "SAVED_PROPERTY_LIMIT" ? t("limit") : t("failed"),
           );
       } catch {
-        await reconcile();
+        await reconcile(true);
       } finally {
         guard.current = false;
       }
@@ -90,7 +92,7 @@ export function SaveButton({
             encodeURIComponent(safePortalReturn(returnTo))
           }
         >
-          Sign in again
+          {t("signIn")}
         </Link>
       ) : accountChanged ? (
         <Button
@@ -100,7 +102,7 @@ export function SaveButton({
           onClick={() => startTransition(() => router.refresh())}
           disabled={pending}
         >
-          Refresh saved status
+          {t("refresh")}
         </Button>
       ) : (
         <Button
@@ -113,12 +115,12 @@ export function SaveButton({
           onClick={submit}
         >
           {pending
-            ? "Checking…"
+            ? t("checking")
             : saved === null
-              ? "Check saved status"
+              ? t("check")
               : saved
-                ? "Remove from saved"
-                : "Save property"}
+                ? t("remove")
+                : t("save")}
         </Button>
       )}
       <p role="status" className="text-xs text-muted-foreground">

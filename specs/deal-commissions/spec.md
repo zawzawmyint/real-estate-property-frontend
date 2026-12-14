@@ -40,7 +40,7 @@ Give Managers/Admins a clear record of agency commission collection and agent pa
 
 - The eight-column commission table is shown from 1280px upward; below that width use the existing readable record cards, including tablet widths. Other CRM tables retain their existing breakpoint. Verify card/table visibility as well as page overflow, because clipped columns can pass a document-width check.
 
-- Compact professional CRM layout using existing PageHeader, FilterPanel, DataTable, CollectionPagination, labelled fields, React Hook Form/Zod, Button, Alert and confirmation-dialog primitives. Feature-specific components under `src/features/deal-commissions/`; thin route entries under `src/app/(staff)/crm/commissions/`.
+- Compact professional CRM layout using existing PageHeader, FilterPanel, DataTable, CollectionPagination, labelled fields, React Hook Form/Zod, Button, Alert and confirmation-dialog primitives. Feature-specific components under `src/features/deal-commissions/`; thin route entries under `src/app/[locale]/(staff)/crm/commissions/`.
 - Read summaries from the backend using the same filters as the table. Query-keyed Suspense keeps headings/filters visible; include empty, loading, no-matches, forbidden/not-found and recoverable service-error states.
 - At narrow widths stack summaries/terms and keep actions visible without page overflow; follow existing table overflow conventions. Use labelled currency/share/date fields, visible focus, status text alongside color, linked errors and status announcements. Confirmation identifies amount and action.
 

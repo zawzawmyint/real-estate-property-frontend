@@ -1,3 +1,4 @@
+import type { CrmCopy } from "@/i18n/crm-copy";
 import { taskDateFields, taskDueAt, type TaskFields } from "../data/input";
 import type { Task } from "../data/types";
 
@@ -22,6 +23,7 @@ export function reconcileTaskEdit(
   latest: EditableTask,
   draft: TaskFields,
   dirty: Partial<Record<keyof TaskFields, boolean>>,
+  copy?: CrmCopy,
 ) {
   const baseline = taskEditFields(original);
   const saved = taskEditFields(latest);
@@ -52,8 +54,15 @@ export function reconcileTaskEdit(
       conflicts.push({
         field: "dueAt",
         label: "Due date & time · Dubai",
-        saved: `${saved.date} at ${saved.time}`,
-        draft: `${draft.date || "No date"} at ${draft.time || "No time"}`,
+        saved: copy
+          ? copy("{v0} at {v1}", { v0: saved.date, v1: saved.time })
+          : `${saved.date} at ${saved.time}`,
+        draft: copy
+          ? copy("{v0} at {v1}", {
+              v0: draft.date || copy("No date"),
+              v1: draft.time || copy("No time"),
+            })
+          : `${draft.date || "No date"} at ${draft.time || "No time"}`,
       });
   }
   return { values, conflicts };

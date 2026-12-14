@@ -64,6 +64,7 @@ export async function getPropertyCandidates(
       .map((item) => ({
         id: item.id,
         name: item.title,
+        nameAr: item.titleAr,
         purpose: item.purpose,
       })),
   };

@@ -1,6 +1,9 @@
 "use client";
+import { leadErrorMessage } from "../data/error-message";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import {
   Dialog,
   DialogTrigger,
@@ -13,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useClientReady } from "@/lib/use-client-ready";
 import { assignLead } from "../data/actions";
 import { getLead } from "../data/queries";
@@ -36,6 +40,7 @@ export function AssignmentDialog({
     onAccessError: (error: unknown) => boolean;
   };
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,6 +53,11 @@ export function AssignmentDialog({
   const [mustReload, setMustReload] = useState(false);
   const [pending, startTransition] = useTransition();
   const guard = useRef(false);
+  useLocaleNavigationGuard({
+    dirty: open && selected !== (current.assignedAgent?.id || ""),
+    pending,
+    uncertain: mustReload,
+  });
   function changeOpen(next: boolean) {
     if (pending || (next && coordination?.blocked)) return;
     setOpen(next);
@@ -69,7 +79,7 @@ export function AssignmentDialog({
           />
         }
       >
-        {lead.assignedAgent ? "Reassign agent" : "Assign agent"}
+        {lead.assignedAgent ? copy("Reassign agent") : copy("Assign agent")}
       </DialogTrigger>
       <DialogContent
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:max-w-[480px]"
@@ -77,17 +87,21 @@ export function AssignmentDialog({
       >
         <DialogHeader>
           <DialogTitle>
-            {current.assignedAgent ? "Reassign agent" : "Assign agent"}
+            {current.assignedAgent
+              ? copy("Reassign agent")
+              : copy("Assign agent")}
           </DialogTitle>
           <DialogDescription>
-            Choose an active agent to follow up, or move this lead to
-            Unassigned.
+            {copy(
+              "Choose an active agent to follow up, or move this lead to Unassigned.",
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="rounded-lg bg-muted p-4">
           <p className="font-semibold break-words">{current.name}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Current: {assigneeLabel(current)}
+            {copy("Current:")}
+            {assigneeLabel(current, copy)}
           </p>
         </div>
         <form
@@ -132,14 +146,16 @@ export function AssignmentDialog({
                     }
                     setCurrent(fresh);
                     setError(
-                      "This lead changed. Review the current assignment and explicitly save again.",
+                      copy(
+                        "This lead changed. Review the current assignment and explicitly save again.",
+                      ),
                     );
-                  } else setError(result.error.message);
+                  } else setError(leadErrorMessage(copy, result.error));
                   return;
                 }
                 const message = selected
-                  ? `Lead assigned to ${selectionName}`
-                  : "Lead moved to Unassigned";
+                  ? copy("Lead assigned to {v0}", { v0: String(selectionName) })
+                  : copy("Lead moved to Unassigned");
                 await onSaved?.(result.data, message);
                 setOpen(false);
                 startTransition(() => router.refresh());
@@ -148,7 +164,9 @@ export function AssignmentDialog({
                 if (coordination) await coordination.reconcile();
                 setMustReload(true);
                 setError(
-                  "The assignment could not be confirmed. Reload the latest assignment before trying again.",
+                  copy(
+                    "The assignment could not be confirmed. Reload the latest assignment before trying again.",
+                  ),
                 );
               } finally {
                 guard.current = false;
@@ -188,17 +206,21 @@ export function AssignmentDialog({
                       setCurrent(fresh);
                       setMustReload(false);
                       setError(
-                        "Latest assignment loaded. Review and explicitly save your selection again.",
+                        copy(
+                          "Latest assignment loaded. Review and explicitly save your selection again.",
+                        ),
                       );
                     } catch {
                       setError(
-                        "The latest assignment is unavailable. Try reloading again before saving.",
+                        copy(
+                          "The latest assignment is unavailable. Try reloading again before saving.",
+                        ),
                       );
                     }
                   })
                 }
               >
-                Reload latest assignment
+                {copy("Reload latest assignment")}
               </Button>
             )}
             <Button
@@ -207,12 +229,16 @@ export function AssignmentDialog({
               disabled={pending}
               onClick={() => setOpen(false)}
             >
-              Cancel
+              {copy("Cancel")}
             </Button>
             <SubmitButton
               pending={pending}
-              label={current.assignedAgent ? "Save assignment" : "Assign agent"}
-              pendingLabel="Saving assignment…"
+              label={
+                current.assignedAgent
+                  ? copy("Save assignment")
+                  : copy("Assign agent")
+              }
+              pendingLabel={copy("Saving assignment…")}
               disabled={
                 coordination?.blocked ||
                 mustReload ||

@@ -1,13 +1,17 @@
 "use client";
+import { leadErrorMessage } from "../data/error-message";
+import { useCrmCopy, crmValidationMessage } from "@/i18n/crm-copy";
+
 import { buttonVariants } from "@/components/ui/button-variants";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useClientReady } from "@/lib/use-client-ready";
 import {
   budgetToFils,
@@ -18,6 +22,7 @@ import { createLead, updateLead } from "../data/actions";
 import { getLead } from "../data/queries";
 import type { ActionError, LeadDetail } from "../data/types";
 import { receiptAfterFailure } from "../data/submissions";
+import { budgetLabel } from "./lead-presentation";
 import { LeadFormFields } from "./lead-form-fields";
 import { useDirtyForm } from "./use-dirty-form";
 import { checkLeadDuplicates } from "../data/duplicate-actions";
@@ -42,6 +47,7 @@ export function LeadForm({
   initialLead?: LeadDetail;
   manager: boolean;
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const [lead, setLead] = useState(initialLead);
@@ -76,6 +82,10 @@ export function LeadForm({
     if (message && !busy) summary.current?.focus();
   }, [message, busy]);
   useDirtyForm(form.formState.isDirty && !navigating);
+  useLocaleNavigationGuard({
+    pending: busy,
+    uncertain: uncertain || needsReview,
+  });
   function resetDuplicate() {
     duplicateGeneration.current++;
     setDuplicate(undefined);
@@ -101,7 +111,7 @@ export function LeadForm({
         return undefined;
       if (!result.ok) {
         setDuplicate(undefined);
-        setDuplicateError(result.error.message);
+        setDuplicateError(leadErrorMessage(copy, result.error));
         return undefined;
       }
       if (lead?.phone && !baselineCanonical.current) {
@@ -130,7 +140,7 @@ export function LeadForm({
         form.getValues("phone").trim() === phone
       )
         setDuplicateError(
-          "Matching leads could not be checked. Retry the check.",
+          copy("Matching leads could not be checked. Retry the check."),
         );
       return undefined;
     } finally {
@@ -138,12 +148,12 @@ export function LeadForm({
     }
   }
   function fail(error: ActionError) {
-    setMessage(error.message);
+    setMessage(leadErrorMessage(copy, error));
     for (const [key, messages] of Object.entries(error.fieldErrors || {})) {
       const field = key === "budgetFils" ? "budget" : key;
       if (field in form.getValues())
         form.setError(field as keyof LeadFormValues, {
-          message: messages.join(" "),
+          message: messages[0],
         });
     }
   }
@@ -155,7 +165,9 @@ export function LeadForm({
       setReviewLoaded(true);
       setNeedsReview(true);
       setMessage(
-        "This lead changed. Your draft is preserved. Review the latest saved details below before explicitly saving again.",
+        copy(
+          "This lead changed. Your draft is preserved. Review the latest saved details below before explicitly saving again.",
+        ),
       );
     } catch (error) {
       setReviewLoaded(false);
@@ -169,7 +181,9 @@ export function LeadForm({
       }
       setNeedsReview(true);
       setMessage(
-        "Refresh could not be completed. Reload the latest lead before saving.",
+        copy(
+          "Refresh could not be completed. Reload the latest lead before saving.",
+        ),
       );
     }
   }
@@ -187,11 +201,11 @@ export function LeadForm({
         ) {
           const review = await checkPhone(phone);
           if (review?.totalMatches) {
-            fail({
-              code: "LEAD_DUPLICATE_REVIEW_REQUIRED",
-              message:
+            setMessage(
+              copy(
                 "Review matching leads and acknowledge before saving a separate lead.",
-            });
+              ),
+            );
             return;
           }
           currentDuplicate = undefined;
@@ -201,10 +215,9 @@ export function LeadForm({
           currentDuplicate?.review.totalMatches &&
           !currentDuplicate.acknowledged
         ) {
-          fail({
-            code: "LEAD_DUPLICATE_REVIEW_REQUIRED",
-            message: "Acknowledge the matching phone number before saving.",
-          });
+          setMessage(
+            copy("Acknowledge the matching phone number before saving."),
+          );
           return;
         }
         const duplicateAcknowledgement = currentDuplicate?.acknowledged
@@ -290,7 +303,9 @@ export function LeadForm({
         else {
           setUncertain(true);
           setMessage(
-            "The save could not be confirmed. Your entries and submission key have been preserved. Explicitly retry to reconcile the same lead.",
+            copy(
+              "The save could not be confirmed. Your entries and submission key have been preserved. Explicitly retry to reconcile the same lead.",
+            ),
           );
         }
       } finally {
@@ -302,9 +317,9 @@ export function LeadForm({
     return (
       <Alert>
         <AlertDescription>
-          This lead is no longer available to your account.{" "}
+          {copy("This lead is no longer available to your account.")}{" "}
           <Link href="/crm/leads?view=mine" className="underline">
-            My leads
+            {copy("My leads")}
           </Link>
         </AlertDescription>
       </Alert>
@@ -329,7 +344,7 @@ export function LeadForm({
           if (data.has(key)) form.setValue(key, String(data.get(key)) as never);
         await form.handleSubmit(save, () => {
           guard.current = false;
-          setMessage("Check the highlighted fields.");
+          setMessage(copy("Check the highlighted fields."));
           requestAnimationFrame(() => summary.current?.focus());
         })(event);
       }}
@@ -346,7 +361,7 @@ export function LeadForm({
                   {Object.entries(form.formState.errors).map(([key, error]) => (
                     <li key={key}>
                       <a className="underline" href={`#lead-${key}`}>
-                        {error.message}
+                        {crmValidationMessage(copy, error.message)}
                       </a>
                     </li>
                   ))}
@@ -358,23 +373,23 @@ export function LeadForm({
       )}
       {needsReview && lead && (
         <section className="space-y-3 rounded-xl border border-border bg-muted p-5">
-          <h2 className="font-semibold">Latest saved details</h2>
+          <h2 className="font-semibold">{copy("Latest saved details")}</h2>
           <p className="break-words text-sm">
             {lead.name} · {lead.phone || lead.email} ·{" "}
-            {lead.purpose === "rent" ? "Rent" : "Buy"}
+            {lead.purpose === "rent" ? copy("Rent") : copy("Buy")}
           </p>
           <p className="break-words text-sm">
-            {lead.property?.title || "No property selected"}
+            {lead.property?.title || copy("No property selected")}
           </p>
           <p className="break-words text-sm">
-            {lead.email || "No email provided"} ·{" "}
-            {lead.phone || "No phone provided"}
+            {lead.email || copy("No email provided")} ·{" "}
+            {lead.phone || copy("No phone provided")}
           </p>
           <p className="break-words text-sm">
-            Budget:{" "}
+            {copy("Budget:")}{" "}
             {lead.budgetFils === null
-              ? "No budget specified"
-              : `AED ${lead.budgetFils / 100}`}
+              ? copy("No budget specified")
+              : budgetLabel(lead.budgetFils, lead.purpose, copy)}
           </p>
           <Button
             type="button"
@@ -383,11 +398,13 @@ export function LeadForm({
             onClick={() => {
               setNeedsReview(false);
               setMessage(
-                "Latest version reviewed. Save again to apply your preserved draft.",
+                copy(
+                  "Latest version reviewed. Save again to apply your preserved draft.",
+                ),
               );
             }}
           >
-            I have reviewed the latest version
+            {copy("I have reviewed the latest version")}
           </Button>
           {!reviewLoaded && (
             <Button
@@ -400,7 +417,7 @@ export function LeadForm({
                 })
               }
             >
-              Reload latest lead
+              {copy("Reload latest lead")}
             </Button>
           )}
         </section>
@@ -418,7 +435,7 @@ export function LeadForm({
         }
       />
       <div role="status" aria-live="polite" className="text-sm">
-        {checkingPhone ? "Checking matching leads…" : duplicateError}
+        {checkingPhone ? copy("Checking matching leads…") : duplicateError}
       </div>
       {duplicateError && (
         <Button
@@ -431,7 +448,7 @@ export function LeadForm({
             })
           }
         >
-          Retry phone check
+          {copy("Retry phone check")}
         </Button>
       )}
       {duplicate && (
@@ -449,15 +466,19 @@ export function LeadForm({
           pending={busy}
           disabled={!ready || needsReview || navigating}
           label={
-            uncertain ? "Retry same lead" : lead ? "Save changes" : "Save lead"
+            uncertain
+              ? copy("Retry same lead")
+              : lead
+                ? copy("Save changes")
+                : copy("Save lead")
           }
-          pendingLabel="Saving lead…"
+          pendingLabel={copy("Saving lead…")}
         />
         <Link
           href={lead ? `/crm/leads/${lead.id}` : "/crm/leads"}
           className={buttonVariants({ variant: "outline" })}
         >
-          Cancel
+          {copy("Cancel")}
         </Link>
       </div>
     </form>

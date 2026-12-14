@@ -1,5 +1,7 @@
 "use client";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { Link } from "@/i18n/navigation";
 import { useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,6 +23,7 @@ import { sendInquiry } from "../data/actions";
 import { receiptAfterFailure } from "../data/submissions";
 export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
   const ready = useClientReady();
+  const t = useTranslations("public.propertyInquiry");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -39,9 +42,14 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
   });
   const {
     register,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = form;
   const busy = pending || isSubmitting;
+  useLocaleNavigationGuard({
+    dirty: isDirty && !success,
+    pending: busy,
+    uncertain,
+  });
   async function save(values: InquiryValues) {
     if (!receipt.current) receipt.current = { id: crypto.randomUUID(), values };
     const saved = receipt.current;
@@ -56,6 +64,7 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
         });
         if (result.ok) {
           setSuccess(true);
+          setUncertain(false);
           return;
         }
         receipt.current = receiptAfterFailure(
@@ -65,23 +74,25 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
         );
         if (result.error.status === 404) {
           setUnavailable(true);
-          setMessage("This property is no longer accepting inquiries");
+          setMessage(t("unavailable"));
         } else if (result.error.status === 429) {
           const seconds = result.error.retryAfter || 900;
           setRetryAt(Date.now() + seconds * 1000);
-          setMessage(
-            `Too many inquiries. Please retry in ${Math.ceil(seconds / 60)} minute${seconds > 60 ? "s" : ""}.`,
-          );
+          setMessage(t("retryMinutes", { count: Math.ceil(seconds / 60) }));
         } else {
-          setMessage(result.error.message);
+          setMessage(
+            result.error.requestId
+              ? t(result.error.uncertain ? "uncertain" : "failed") +
+                  " " +
+                  t("requestId", { id: result.error.requestId })
+              : t(result.error.uncertain ? "uncertain" : "failed"),
+          );
           if (result.error.uncertain) setUncertain(true);
         }
         requestAnimationFrame(() => summary.current?.focus());
       } catch {
         setUncertain(true);
-        setMessage(
-          "The response could not be confirmed. Retry explicitly to check the same inquiry. Your details are preserved.",
-        );
+        setMessage(t("uncertain"));
       } finally {
         guard.current = false;
       }
@@ -90,19 +101,15 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
   return (
     <aside className="property-inquiry-card" aria-labelledby="inquiry-heading">
       <h2 id="inquiry-heading" className="display-heading text-2xl">
-        Enquire about this property
+        {t("title")}
       </h2>
       <p className="mt-2 mb-5 text-sm leading-6 text-muted-foreground">
-        Ask for more information or arrange a viewing.
+        {t("description")}
       </p>
       {success ? (
         <div role="status" className="space-y-3 py-4">
-          <p className="font-semibold">
-            Thank you. Our team will contact you about this property.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Your inquiry has been received.
-          </p>
+          <p className="font-semibold">{t("thanks")}</p>
+          <p className="text-sm text-muted-foreground">{t("received")}</p>
         </div>
       ) : (
         <form
@@ -114,7 +121,13 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
             if (guard.current || busy || !ready || unavailable) return;
             if (retryAt && Date.now() < retryAt) {
               setMessage(
-                `Please retry after ${new Date(retryAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" })} Dubai time.`,
+                t("retryAfter", {
+                  time: new Date(retryAt).toLocaleTimeString("en-GB", {
+                    timeZone: "Asia/Dubai",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                }),
               );
               return;
             }
@@ -127,11 +140,13 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
             if (!uncertain) {
               const data = new FormData(event.currentTarget);
               for (const key of ["name", "phone", "email", "message"] as const)
-                form.setValue(key, String(data.get(key) || ""));
+                form.setValue(key, String(data.get(key) || ""), {
+                  shouldDirty: true,
+                });
             }
             await form.handleSubmit(save, () => {
               guard.current = false;
-              setMessage("Check the highlighted fields.");
+              setMessage(t("invalid"));
               requestAnimationFrame(() => summary.current?.focus());
             })(event);
           }}
@@ -143,10 +158,10 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
                   {message}
                   {Object.keys(errors).length > 0 && (
                     <ul className="mt-2 list-inside list-disc">
-                      {Object.entries(errors).map(([key, error]) => (
+                      {Object.entries(errors).map(([key]) => (
                         <li key={key}>
                           <a href={`#inquiry-${key}`} className="underline">
-                            {error.message}
+                            {t(`${key}Error`)}
                           </a>
                         </li>
                       ))}
@@ -158,7 +173,7 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
                         href="/properties?purpose=sale"
                         className="underline"
                       >
-                        Browse listings
+                        {t("browse")}
                       </Link>
                     </p>
                   )}
@@ -170,21 +185,16 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
             <TextField
               key={key}
               id={`inquiry-${key}`}
-              label={
-                key === "name" ? "Name" : key === "phone" ? "Phone" : "Email"
-              }
+              label={t(key)}
               {...register(key)}
               type={
                 key === "phone" ? "tel" : key === "email" ? "email" : "text"
               }
               autoComplete={key === "phone" ? "tel" : key}
+              dir={key === "name" ? "auto" : "ltr"}
               disabled={!ready || busy || uncertain}
-              error={errors[key]?.message}
-              help={
-                key === "phone"
-                  ? "Use a UAE local number, or include + or 00 and the country code for other countries. You can provide email instead."
-                  : undefined
-              }
+              error={errors[key] ? t(`${key}Error`) : undefined}
+              help={key === "phone" ? t("phoneHelp") : undefined}
               maxLength={
                 key === "name" ? 120 : key === "email" ? 254 : undefined
               }
@@ -192,21 +202,21 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
           ))}
           <TextareaField
             id="inquiry-message"
-            label="Message (optional)"
+            label={t("message")}
             {...register("message")}
             rows={3}
             maxLength={2000}
             disabled={!ready || busy || uncertain}
-            error={errors.message?.message}
+            error={errors.message ? t("messageError") : undefined}
           />
           <p className="text-xs leading-5 text-muted-foreground">
-            Your details will be used to respond to this property inquiry.
+            {t("privacy")}
           </p>
           <SubmitButton
             className="w-full"
             pending={busy}
-            label={uncertain ? "Retry same inquiry" : "Send inquiry"}
-            pendingLabel="Sending inquiry…"
+            label={uncertain ? t("retry") : t("submit")}
+            pendingLabel={t("sending")}
             disabled={!ready || unavailable}
           />
           {uncertain && (
@@ -216,7 +226,7 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
               disabled={!ready || busy}
               onClick={() => setEditConfirmation(true)}
             >
-              Edit as a new inquiry
+              {t("edit")}
             </Button>
           )}
         </form>
@@ -224,19 +234,15 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
       <Dialog open={editConfirmation} onOpenChange={setEditConfirmation}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Start a different inquiry?</DialogTitle>
-            <DialogDescription>
-              Your earlier inquiry may already be saved. Sending edited details
-              will create a separate inquiry. Retry the same inquiry if you only
-              want to confirm its receipt.
-            </DialogDescription>
+            <DialogTitle>{t("newTitle")}</DialogTitle>
+            <DialogDescription>{t("newHelp")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setEditConfirmation(false)}
             >
-              Keep original inquiry
+              {t("keep")}
             </Button>
             <Button
               onClick={() => {
@@ -249,7 +255,7 @@ export function PropertyInquiryCard({ propertyId }: { propertyId: string }) {
                 );
               }}
             >
-              Edit as new inquiry
+              {t("editConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

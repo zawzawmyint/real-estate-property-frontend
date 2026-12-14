@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import { useDroppable } from "@dnd-kit/react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function PipelineColumn({
   onMove: (lead: LeadSummary, stage: PipelineStage) => void;
   onLoadMore: () => void;
 }) {
+  const copy = useCrmCopy();
   const { stage, result, error } = column;
   const { ref, isDropTarget } = useDroppable({
     id: stage,
@@ -75,17 +77,22 @@ export function PipelineColumn({
             id={`pipeline-${stage}`}
             className="min-w-0 flex-1 text-sm font-semibold"
           >
-            {stageLabels[stage]}
+            {copy(stageLabels[stage])}
           </h2>
           <span
-            aria-label={`${result?.total ?? "Unknown"} leads in ${stageLabels[stage]}`}
+            aria-label={copy("{v0} leads in {v1}", {
+              v0: String(result?.total ?? copy("Unknown")),
+              v1: copy(stageLabels[stage]),
+            })}
             className="flex min-h-7 min-w-7 items-center justify-center rounded-lg border border-border bg-card px-2 text-xs font-semibold tabular-nums"
           >
             {result?.total ?? "—"}
           </span>
         </div>
         <p className="mt-2 text-[11px] text-muted-foreground">
-          {isDropTarget ? "Release to move here" : stageDescription[stage]}
+          {isDropTarget
+            ? copy("Release to move here")
+            : stageDescription[stage]}
         </p>
       </header>
       <div className="flex flex-1 flex-col gap-3">
@@ -108,10 +115,10 @@ export function PipelineColumn({
               —
             </span>
             <p className="text-xs font-medium">
-              No leads in {stageLabels[stage]}
+              {copy("No leads in {stage}", { stage: copy(stageLabels[stage]) })}
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-              Leads moved here will appear in this stage.
+              {copy("Leads moved here will appear in this stage.")}
             </p>
           </div>
         )}
@@ -124,7 +131,7 @@ export function PipelineColumn({
                 disabled={readDisabled}
                 onClick={onLoadMore}
               >
-                Retry {stageLabels[stage]}
+                {copy("Retry {stage}", { stage: copy(stageLabels[stage]) })}
               </Button>
             </AlertDescription>
           </Alert>
@@ -137,8 +144,11 @@ export function PipelineColumn({
             className="mt-1 w-full bg-card text-xs"
           >
             {loading
-              ? "Loading…"
-              : `Load more · ${result.items.length} of ${result.total}`}
+              ? copy("Loading…")
+              : copy("Load more · {v0} of {v1}", {
+                  v0: String(result.items.length),
+                  v1: String(result.total),
+                })}
           </Button>
         )}
       </div>

@@ -373,6 +373,7 @@ export interface components {
       /** @description True for explicitly seeded illustrative demo inventory. */
       isDemo: boolean;
       title: string;
+      titleAr: string | null;
       /** @enum {string} */
       purpose: "sale" | "rent";
       /** @enum {string} */
@@ -392,6 +393,7 @@ export interface components {
       /** @description True for explicitly seeded illustrative demo inventory. */
       isDemo: boolean;
       title: string;
+      titleAr: string | null;
       /** @enum {string} */
       purpose: "sale" | "rent";
       /** @enum {string} */
@@ -404,6 +406,7 @@ export interface components {
       /** @description Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places. */
       areaSqft: string;
       coverPhoto: components["schemas"]["Photo"];
+      descriptionAr: string | null;
       description: string;
       /** @description Ordered; first image is the cover. Public URLs remain accessible for draft and archived properties. */
       photos: components["schemas"]["Photo"][];
@@ -414,9 +417,11 @@ export interface components {
       id: string;
       isDemo: boolean;
       title: string;
+      titleAr: string | null;
       /** @enum {string} */
       purpose: "sale" | "rent";
       type: ("apartment" | "villa" | "townhouse" | "penthouse") | null;
+      descriptionAr: string | null;
       description: string | null;
       priceFils: number | null;
       city: string | null;
@@ -441,9 +446,11 @@ export interface components {
     /** @description Creates a draft, available property. Omitted nullable fields become null; featured defaults false. Immutable IDs, demo flags, URLs, state and availability are rejected. */
     CreateProperty: {
       title: string;
+      titleAr?: string | null;
       /** @enum {string} */
       purpose: "sale" | "rent";
       type?: ("apartment" | "villa" | "townhouse" | "penthouse") | null;
+      descriptionAr?: string | null;
       description?: string | null;
       priceFils?: number | null;
       city?: string | null;
@@ -458,9 +465,11 @@ export interface components {
     /** @description Atomic merge. Publish requires complete fields, available status and at least one saved photo. Published edits preserve completeness. Archived records accept only publishingState draft. Sold is sale-only, rented rent-only. */
     PatchProperty: {
       title?: string;
+      titleAr?: string | null;
       /** @enum {string} */
       purpose?: "sale" | "rent";
       type?: ("apartment" | "villa" | "townhouse" | "penthouse") | null;
+      descriptionAr?: string | null;
       description?: string | null;
       priceFils?: number | null;
       city?: string | null;

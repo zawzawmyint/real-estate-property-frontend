@@ -1,5 +1,7 @@
 "use client";
-import Link from "next/link";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { stageLabels } from "../data/input";
 import type { DuplicateReview } from "../data/duplicate-types";
@@ -15,20 +17,24 @@ export function LeadDuplicateWarning({
   onAcknowledge?: (value: boolean) => void;
   disabled?: boolean;
 }) {
+  const copy = useCrmCopy();
   if (!review.totalMatches)
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        No matching leads are available to your account.
+        {copy("No matching leads are available to your account.")}
       </p>
     );
   return (
     <Alert role="status" aria-live="polite">
       <AlertDescription>
-        <p className="font-semibold">Possible duplicate phone number</p>
+        <p className="font-semibold">
+          {copy("Possible duplicate phone number")}
+        </p>
         <p className="mt-2">
-          {review.totalMatches} other{" "}
-          {review.totalMatches === 1 ? "lead uses" : "leads use"} this phone
-          number. A shared number can represent a separate opportunity.
+          {copy(
+            "Other leads using this phone number: {count}. A shared number can represent a separate opportunity.",
+            { count: review.totalMatches },
+          )}
         </p>
         <ul className="my-3 space-y-2">
           {review.matches.map((match) => (
@@ -44,22 +50,24 @@ export function LeadDuplicateWarning({
                 {match.name}
                 <span id={`duplicate-${match.id}-new-tab`} className="sr-only">
                   {" "}
-                  (opens in a new tab)
+                  {copy("(opens in a new tab)")}
                 </span>
               </Link>
               {" · "}
-              {match.phone}
+              <bdi dir="ltr">{match.phone}</bdi>
               {" · "}
-              {stageLabels[match.stage]}
+              {copy(stageLabels[match.stage])}
               {" · "}
-              {match.assignedAgent?.name || "Unassigned"}
+              {match.assignedAgent?.name || copy("Unassigned")}
             </li>
           ))}
         </ul>
         {review.truncated && (
           <p>
-            Showing the first {review.matches.length} matches of{" "}
-            {review.totalMatches}. The check includes every accessible match.
+            {copy(
+              "Showing {shown} of {total} matches. The check includes every accessible match.",
+              { shown: review.matches.length, total: review.totalMatches },
+            )}
           </p>
         )}
         {onAcknowledge && (
@@ -72,7 +80,7 @@ export function LeadDuplicateWarning({
               onChange={(event) => onAcknowledge(event.target.checked)}
             />
             <span>
-              I reviewed the matches and want to save a separate lead.
+              {copy("I reviewed the matches and want to save a separate lead.")}
             </span>
           </label>
         )}

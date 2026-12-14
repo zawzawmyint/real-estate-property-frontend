@@ -1,12 +1,14 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { CollectionToolbar } from "@/components/crm/collection-toolbar";
 import { cancelCsvExports } from "@/components/crm/csv-export";
 import { FilterChip } from "@/components/crm/filter-chip";
 import { Icon } from "@/components/ui/icon";
 import { TextField, SelectField } from "@/components/forms/fields";
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -39,6 +41,7 @@ export function LeadFilters({
   checkingSession?: boolean;
   pipeline?: boolean;
 }) {
+  const copy = useCrmCopy();
   const href = pipeline ? pipelineHref : leadsHref;
   const ready = useClientReady();
   const router = useRouter();
@@ -95,7 +98,7 @@ export function LeadFilters({
     return (
       <>
         <SelectField
-          label="Temperature"
+          label={copy("Temperature")}
           id={`lead-temperature-${suffix}`}
           value={value.temperature || ""}
           onChange={(event) =>
@@ -106,15 +109,15 @@ export function LeadFilters({
             })
           }
         >
-          <option value="">All temperatures</option>
+          <option value="">{copy("All temperatures")}</option>
           {Object.entries(temperatureLabels).map(([key, label]) => (
             <option key={key} value={key}>
-              {label}
+              {typeof label === "string" ? copy(label) : label}
             </option>
           ))}
         </SelectField>
         <SelectField
-          label="Possible duplicates"
+          label={copy("Possible duplicates")}
           id={`lead-duplicates-${suffix}`}
           value={value.duplicates || ""}
           onChange={(event) =>
@@ -124,42 +127,42 @@ export function LeadFilters({
             })
           }
         >
-          <option value="">All leads</option>
-          <option value="only">Matching phone numbers only</option>
+          <option value="">{copy("All leads")}</option>
+          <option value="only">{copy("Matching phone numbers only")}</option>
         </SelectField>
         {!pipeline && (
           <SelectField
-            label="Stage"
+            label={copy("Stage")}
             id={`lead-stage-${suffix}`}
             value={value.stage || ""}
             onChange={(event) =>
               change({ ...value, stage: event.target.value })
             }
           >
-            <option value="">All stages</option>
+            <option value="">{copy("All stages")}</option>
             {stages.map((stage) => (
               <option key={stage} value={stage}>
-                {stageLabels[stage]}
+                {copy(stageLabels[stage])}
               </option>
             ))}
           </SelectField>
         )}
         <SelectField
-          label="Source"
+          label={copy("Source")}
           id={`lead-source-${suffix}`}
           value={value.source || ""}
           onChange={(event) => change({ ...value, source: event.target.value })}
         >
-          <option value="">All sources</option>
+          <option value="">{copy("All sources")}</option>
           {Object.entries(sourceLabels).map(([key, label]) => (
             <option key={key} value={key}>
-              {label}
+              {typeof label === "string" ? copy(label) : label}
             </option>
           ))}
         </SelectField>
         {includeSort && (
           <SelectField
-            label="Sort by"
+            label={copy("Sort by")}
             id={`lead-sort-${suffix}`}
             value={value.sort}
             onChange={(event) =>
@@ -169,9 +172,9 @@ export function LeadFilters({
               })
             }
           >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="updated">Recently updated</option>
+            <option value="newest">{copy("Newest first")}</option>
+            <option value="oldest">{copy("Oldest first")}</option>
+            <option value="updated">{copy("Recently updated")}</option>
           </SelectField>
         )}
       </>
@@ -199,11 +202,13 @@ export function LeadFilters({
               {controls(filters, navigate, "desktop", false)}
               {manager && filters.view === "all" && (
                 <div className="space-y-3 md:col-span-2">
-                  <p className="text-sm font-medium">Assigned agent</p>
+                  <p className="text-sm font-medium">
+                    {copy("Assigned agent")}
+                  </p>
                   <SearchPicker
                     kind="agent"
                     value={filters.agentId || ""}
-                    currentLabel="Selected agent"
+                    currentLabel={copy("Selected agent")}
                     disabled={disabled}
                     onChange={(agentId) => navigate({ ...filters, agentId })}
                   />
@@ -215,12 +220,12 @@ export function LeadFilters({
         navigation={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <nav
-              aria-label="Lead display"
+              aria-label={copy("Lead display")}
               className="flex gap-5 sm:border-e sm:border-border sm:pe-6"
             >
               {[
-                [false, "List"],
-                [true, "Pipeline"],
+                [false, copy("List")],
+                [true, copy("Pipeline")],
               ].map(([isPipeline, label]) => (
                 <Link
                   key={String(label)}
@@ -235,19 +240,22 @@ export function LeadFilters({
                   }
                   className={`inline-flex min-h-11 items-center border-b-2 text-sm font-medium ${pipeline === isPipeline ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
                 >
-                  {label}
+                  {typeof label === "string" ? copy(label) : label}
                 </Link>
               ))}
             </nav>
-            <nav aria-label="Lead views" className="flex flex-wrap gap-5">
+            <nav
+              aria-label={copy("Lead views")}
+              className="flex flex-wrap gap-5"
+            >
               {(checkingSession
                 ? []
                 : manager
                   ? [
-                      ["all", "All leads"],
-                      ["unassigned", "Unassigned"],
+                      ["all", copy("All leads")],
+                      ["unassigned", copy("Unassigned")],
                     ]
-                  : [["mine", "My leads"]]
+                  : [["mine", copy("My leads")]]
               ).map(([view, label]) => (
                 <Link
                   key={view}
@@ -260,7 +268,7 @@ export function LeadFilters({
                   aria-current={filters.view === view ? "page" : undefined}
                   className={`inline-flex min-h-11 items-center border-b-2 text-sm font-medium ${filters.view === view ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
                 >
-                  {label}
+                  {typeof label === "string" ? copy(label) : label}
                 </Link>
               ))}
             </nav>
@@ -273,7 +281,7 @@ export function LeadFilters({
                 onClick={() => startTransition(() => router.refresh())}
               >
                 <Icon name="retry" />
-                Refresh leads
+                {copy("Refresh leads")}
               </Button>
             )}
           </div>
@@ -285,64 +293,68 @@ export function LeadFilters({
               {filters.q && (
                 <FilterChip
                   disabled={disabled}
-                  removeLabel="Remove search filter"
+                  removeLabel={copy("Remove search filter")}
                   onRemove={() => removeFilter("q")}
                 >
-                  Search: {filters.q}
+                  {copy("Search:")}
+                  {filters.q}
                 </FilterChip>
               )}
               {filters.temperature && (
                 <FilterChip
                   disabled={disabled}
-                  removeLabel="Remove temperature filter"
+                  removeLabel={copy("Remove temperature filter")}
                   onRemove={() => removeFilter("temperature")}
                 >
-                  Temperature: {temperatureLabels[filters.temperature]}
+                  {copy("Temperature:")}
+                  {copy(temperatureLabels[filters.temperature])}
                 </FilterChip>
               )}
               {filters.stage && (
                 <FilterChip
                   disabled={disabled}
-                  removeLabel="Remove stage filter"
+                  removeLabel={copy("Remove stage filter")}
                   onRemove={() => removeFilter("stage")}
                 >
-                  Stage:{" "}
-                  {stageLabels[filters.stage as keyof typeof stageLabels]}
+                  {copy("Stage:")}{" "}
+                  {copy(stageLabels[filters.stage as keyof typeof stageLabels])}
                 </FilterChip>
               )}
               {filters.source && (
                 <FilterChip
                   disabled={disabled}
-                  removeLabel="Remove source filter"
+                  removeLabel={copy("Remove source filter")}
                   onRemove={() => removeFilter("source")}
                 >
-                  Source:{" "}
-                  {sourceLabels[filters.source as keyof typeof sourceLabels]}
+                  {copy("Source:")}{" "}
+                  {copy(
+                    sourceLabels[filters.source as keyof typeof sourceLabels],
+                  )}
                 </FilterChip>
               )}
               {filters.agentId && (
                 <FilterChip
                   disabled={disabled}
-                  removeLabel="Remove assigned agent filter"
+                  removeLabel={copy("Remove assigned agent filter")}
                   onRemove={() => removeFilter("agentId")}
                 >
-                  Assigned agent
+                  {copy("Assigned agent")}
                 </FilterChip>
               )}
               {filters.duplicates && (
                 <FilterChip
                   disabled={disabled}
-                  removeLabel="Remove possible duplicates filter"
+                  removeLabel={copy("Remove possible duplicates filter")}
                   onRemove={() => removeFilter("duplicates")}
                 >
-                  Possible duplicates
+                  {copy("Possible duplicates")}
                 </FilterChip>
               )}
               <Link
                 className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
                 href={href({ view: filters.view, sort: "newest", page: 1 })}
               >
-                Clear filters
+                {copy("Clear filters")}
               </Link>
             </div>
           ) : undefined
@@ -358,12 +370,12 @@ export function LeadFilters({
               className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
             />
             <TextField
-              label="Search leads"
+              label={copy("Search leads")}
               fieldClassName="min-w-0 gap-0 [&>label]:sr-only"
               id="lead-search"
               type="search"
               maxLength={120}
-              placeholder="Search leads"
+              placeholder={copy("Search leads")}
               value={q}
               className="bg-card ps-10"
               onChange={(event) =>
@@ -385,7 +397,8 @@ export function LeadFilters({
               onClick={() => setAdvancedOpen(!advancedOpen)}
             >
               <Icon name="filter" />
-              Filters{count ? ` · ${count}` : ""}
+              {copy("Filters")}
+              {count ? ` · ${count}` : ""}
             </Button>
           </div>
           <div className="md:hidden">
@@ -400,13 +413,14 @@ export function LeadFilters({
                 render={<Button variant="outline" disabled={disabled} />}
               >
                 <Icon name="filter" />
-                Filters{count ? ` (${count})` : ""}
+                {copy("Filters")}
+                {count ? ` (${count})` : ""}
               </SheetTrigger>
               <SheetContent className="w-[min(100%,24rem)] overflow-y-auto">
                 <SheetHeader>
-                  <SheetTitle>Filter leads</SheetTitle>
+                  <SheetTitle>{copy("Filter leads")}</SheetTitle>
                   <SheetDescription>
-                    Choose filters, then apply them together.
+                    {copy("Choose filters, then apply them together.")}
                   </SheetDescription>
                 </SheetHeader>
                 <div className="space-y-5 px-4">
@@ -415,7 +429,7 @@ export function LeadFilters({
                     <SearchPicker
                       kind="agent"
                       value={draft.agentId || ""}
-                      currentLabel="Selected agent"
+                      currentLabel={copy("Selected agent")}
                       onChange={(agentId) => setDraft({ ...draft, agentId })}
                     />
                   )}
@@ -428,10 +442,10 @@ export function LeadFilters({
                       setOpen(false);
                     }}
                   >
-                    Apply filters
+                    {copy("Apply filters")}
                   </Button>
                   <Button variant="outline" onClick={() => setOpen(false)}>
-                    Cancel
+                    {copy("Cancel")}
                   </Button>
                 </SheetFooter>
               </SheetContent>
@@ -439,7 +453,7 @@ export function LeadFilters({
           </div>
           <div className="hidden md:block">
             <SelectField
-              label="Sort by"
+              label={copy("Sort by")}
               fieldClassName="min-w-0 gap-0 [&>label]:sr-only"
               id="lead-sort-workspace"
               value={filters.sort}
@@ -451,9 +465,9 @@ export function LeadFilters({
                 })
               }
             >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="updated">Recently updated</option>
+              <option value="newest">{copy("Newest first")}</option>
+              <option value="oldest">{copy("Oldest first")}</option>
+              <option value="updated">{copy("Recently updated")}</option>
             </SelectField>
           </div>
         </fieldset>

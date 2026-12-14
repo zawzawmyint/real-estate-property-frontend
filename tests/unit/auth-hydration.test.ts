@@ -26,6 +26,14 @@ import {
 } from "../../src/features/auth/staff-account";
 import { PropertyInventoryFilters } from "@/features/properties/crm/property-inventory-filters";
 import { getDemoLoginConfig } from "@/features/auth/demo-login";
+import { LocaleSwitcher } from "@/i18n/locale-switcher";
+
+it("keeps the separate language control inert before hydration", () => {
+  const html = renderToStaticMarkup(createElement(LocaleSwitcher));
+  const control = html.match(/<button\b[^>]*>/)?.[0];
+  expect(control).toContain('aria-label="Switch to Arabic"');
+  expect(control).toContain('disabled=""');
+});
 
 it("keeps streamed inventory filters inert until their submit handler is ready", () => {
   const html = renderToStaticMarkup(

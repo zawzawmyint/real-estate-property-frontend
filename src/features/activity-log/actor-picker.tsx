@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import { useEffect, useState } from "react";
 import { SelectField, TextField } from "@/components/forms/fields";
@@ -16,6 +17,7 @@ export function ActorPicker({
   error?: string;
   onChange: (id: string) => void;
 }) {
+  const copy = useCrmCopy();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
@@ -69,43 +71,43 @@ export function ActorPicker({
     <div className="grid min-w-0 gap-2">
       <TextField
         id="actor-search"
-        label="Search historical actors"
+        label={copy("Search historical actors")}
         value={search}
         maxLength={100}
         onChange={(e) => searchActors(e.target.value)}
       />
       <SelectField
         id="audit-actor"
-        label="Historical staff actor"
+        label={copy("Historical staff actor")}
         error={error}
         value={actorId}
         onChange={(e) => onChange(e.target.value)}
       >
-        <option value="">All historical actors</option>
+        <option value="">{copy("All historical actors")}</option>
         {actorId && !data?.items.some((a) => a.id === actorId) && (
           <option value={actorId}>{actorId}</option>
         )}
         {data?.items.map((a) => (
           <option key={a.id} value={a.id}>
-            {a.name} ({a.role})
+            {a.name} ({copy(a.role.charAt(0).toUpperCase() + a.role.slice(1))})
           </option>
         ))}
       </SelectField>
       {data === null ? (
         <Alert variant="destructive">
           <AlertDescription>
-            Actor choices unavailable.{" "}
+            {copy("Actor choices unavailable.")}{" "}
             <Button
               type="button"
               variant="outline"
               onClick={() => setAttempt((a) => a + 1)}
             >
-              Retry actors
+              {copy("Retry actors")}
             </Button>
           </AlertDescription>
         </Alert>
       ) : data === undefined ? (
-        <span role="status">Loading actor choices…</span>
+        <span role="status">{copy("Loading actor choices…")}</span>
       ) : (
         <div className="flex flex-wrap gap-2">
           {page > 1 && (
@@ -114,7 +116,7 @@ export function ActorPicker({
               variant="outline"
               onClick={() => setPage(page - 1)}
             >
-              Previous actors
+              {copy("Previous actors")}
             </Button>
           )}
           {page * data.pageSize < data.total && (
@@ -123,7 +125,7 @@ export function ActorPicker({
               variant="outline"
               onClick={() => setPage(page + 1)}
             >
-              Next actors
+              {copy("Next actors")}
             </Button>
           )}
         </div>

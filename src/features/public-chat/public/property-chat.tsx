@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { useTranslations } from "next-intl";
 import {
   type FormEvent,
   type ReactNode,
@@ -36,7 +38,6 @@ import {
 import { ChatFallbackLinks, ChatReply } from "./chat-reply";
 
 const questionForm = z.object({ message: chatMessage });
-const launcherLabel = "Ask about properties";
 type ChatTurn = { question: string; reply: PublicChatReply };
 
 const headerButtonClass =
@@ -80,6 +81,8 @@ function ChatTooltip({
 }
 
 export function PropertyChat() {
+  const t = useTranslations("public.chat");
+  const launcherLabel = t("launcher");
   const ready = useClientReady();
   const questionId = useId();
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -95,11 +98,12 @@ export function PropertyChat() {
     handleSubmit,
     resetField,
     setFocus,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<z.infer<typeof questionForm>>({
     resolver: zodResolver(questionForm),
     defaultValues: { message: "" },
   });
+  useLocaleNavigationGuard({ dirty: isDirty, pending: isSubmitting });
 
   useEffect(() => {
     if (open && scrollArea.current)
@@ -134,13 +138,11 @@ export function PropertyChat() {
           ]);
           resetField("message");
         } else {
-          setFailure(result.message);
+          setFailure(t(result.code));
         }
       })(event);
     } catch {
-      setFailure(
-        "The property assistant is temporarily unavailable. Try again shortly.",
-      );
+      setFailure(t("unavailable"));
     } finally {
       sending.current = false;
       setFocus("message");
@@ -175,28 +177,28 @@ export function PropertyChat() {
           "flex flex-col gap-0 overflow-hidden rounded-[1.125rem] border border-border bg-background p-0 shadow-2xl sm:max-h-[calc(100dvh-3rem)]",
           expanded
             ? "h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[44rem] sm:h-[46rem] sm:w-[calc(100%-3rem)] sm:max-w-[44rem]"
-            : "start-auto end-3 top-auto bottom-3 left-auto h-[38rem] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[27.5rem] translate-x-0 translate-y-0 sm:end-6 sm:bottom-6 sm:max-w-[27.5rem]",
+            : "start-auto end-3 top-auto bottom-3 h-[38rem] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[27.5rem] translate-x-0 translate-y-0 sm:end-6 sm:bottom-6 sm:max-w-[27.5rem]",
         )}
       >
         <header className="flex shrink-0 items-start justify-between gap-1 bg-primary px-4 py-4 text-primary-foreground sm:px-5">
           <div>
             <p className="mb-1 text-[0.6875rem] font-medium tracking-[0.14em] uppercase">
-              Avenor Properties · Demo
+              {t("demo")}
             </p>
             <DialogTitle
               ref={title}
               tabIndex={-1}
               className="font-display text-xl font-normal sm:text-2xl"
             >
-              Property assistant
+              {t("title")}
             </DialogTitle>
           </div>
           <DialogDescription className="sr-only">
-            Ask about properties or how to arrange a viewing.
+            {t("description")}
           </DialogDescription>
           <div className="flex shrink-0">
             <ChatTooltip
-              label={expanded ? "Collapse chat" : "Expand chat"}
+              label={expanded ? t("collapse") : t("expand")}
               side="bottom"
               render={
                 <Button
@@ -212,7 +214,7 @@ export function PropertyChat() {
               <Icon name={expanded ? "minimize" : "maximize"} />
             </ChatTooltip>
             <ChatTooltip
-              label="Close"
+              label={t("close")}
               side="bottom"
               render={
                 <DialogClose
@@ -234,18 +236,16 @@ export function PropertyChat() {
         <div
           ref={scrollArea}
           role="log"
-          aria-label="Conversation"
+          aria-label={t("conversation")}
           className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
         >
           {turns.length === 0 && (
-            <p className="text-muted-foreground">
-              Tell me what you’re looking for, or ask how to arrange a viewing.
-            </p>
+            <p className="text-muted-foreground">{t("welcome")}</p>
           )}
           {turns.map(({ question, reply }, index) => (
             <div key={index} className="mb-4 grid gap-3 last:mb-0">
               <p className="max-w-[90%] justify-self-end rounded-xl rounded-ee-sm bg-primary/10 px-3 py-2 [overflow-wrap:anywhere]">
-                <span className="sr-only">You: </span>
+                <span className="sr-only">{t("you")}</span>
                 {question}
               </p>
               <ChatReply
@@ -275,18 +275,18 @@ export function PropertyChat() {
             <TextField
               {...register("message")}
               id={questionId}
-              label="Your question"
+              label={t("question")}
               fieldClassName="[&_[data-slot=field-label]]:sr-only"
               className="min-h-11 bg-background px-3"
-              placeholder="Ask about properties…"
+              placeholder={t("placeholder")}
               maxLength={chatMessageLimit}
               autoComplete="off"
               readOnly={isSubmitting}
-              error={errors.message?.message}
+              error={errors.message ? t("invalid") : undefined}
               aria-describedby={`${questionId}-privacy`}
             />
             <ChatTooltip
-              label={isSubmitting ? "Sending" : "Send"}
+              label={isSubmitting ? t("sending") : t("send")}
               disabled={isSubmitting}
               render={
                 <SubmitButton
@@ -302,10 +302,10 @@ export function PropertyChat() {
             id={`${questionId}-privacy`}
             className="mt-1.5 text-xs text-muted-foreground"
           >
-            Use the inquiry form to share your contact details.
+            {t("noContact")}
           </p>
           <p role="status" className="sr-only">
-            {isSubmitting ? "Getting an answer." : ""}
+            {isSubmitting ? t("waiting") : ""}
           </p>
         </footer>
       </DialogContent>

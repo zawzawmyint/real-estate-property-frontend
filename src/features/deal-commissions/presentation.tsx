@@ -1,9 +1,10 @@
+import { useCrmCopy } from "@/i18n/crm-copy";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Badge } from "@/components/ui/badge";
-import { collectionLabels, paymentLabels } from "./input";
+import { collectionLabels, formatCommissionDate, paymentLabels } from "./input";
 import type { DealListItem } from "./types";
 import { RetryCommissionRead } from "./retry-button";
 
@@ -55,9 +56,10 @@ export function CollectionBadge({
 }: {
   value: DealListItem["collectionStatus"];
 }) {
+  const copy = useCrmCopy();
   return (
     <Badge variant={value === "fully_received" ? "secondary" : "outline"}>
-      {collectionLabels[value]}
+      {copy(collectionLabels[value])}
     </Badge>
   );
 }
@@ -67,6 +69,7 @@ export function PaymentBadge({
 }: {
   value: DealListItem["paymentStatus"];
 }) {
+  const copy = useCrmCopy();
   return (
     <Badge
       variant={
@@ -75,35 +78,14 @@ export function PaymentBadge({
           : "outline"
       }
     >
-      {paymentLabels[value]}
+      {copy(paymentLabels[value])}
     </Badge>
   );
 }
 
 export function BusinessDate({ value }: { value: string }) {
-  return (
-    <time dateTime={value}>
-      {new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "Asia/Dubai",
-      }).format(new Date(value))}
-    </time>
-  );
-}
-
-export function RecordedDate({ value }: { value: string }) {
-  return (
-    <time dateTime={value}>
-      {new Intl.DateTimeFormat("en-GB", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Asia/Dubai",
-      }).format(new Date(value))}{" "}
-      Dubai
-    </time>
-  );
+  const { locale } = useCrmCopy();
+  return <time dateTime={value}>{formatCommissionDate(value, locale)}</time>;
 }
 
 export function DealLink({
@@ -125,21 +107,34 @@ export function DealLink({
   );
 }
 
+export function CommissionRequestId({ value }: { value?: string }) {
+  const copy = useCrmCopy();
+  return value ? (
+    <span>{copy("Request ID: {v0}", { v0: `\u2068${value}\u2069` })}</span>
+  ) : null;
+}
+
 export function CommissionNotice({
   message,
+  requestId,
   retry,
   resetHref,
 }: {
   message: string;
+  requestId?: string;
   retry?: boolean;
   resetHref?: string;
 }) {
+  const copy = useCrmCopy();
   return (
     <Alert variant="destructive">
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span>{message}</span>
+        <CommissionRequestId value={requestId} />
         {retry && <RetryCommissionRead />}
-        {resetHref && <DealLink href={resetHref}>Clear filters</DealLink>}
+        {resetHref && (
+          <DealLink href={resetHref}>{copy("Clear filters")}</DealLink>
+        )}
       </AlertDescription>
     </Alert>
   );

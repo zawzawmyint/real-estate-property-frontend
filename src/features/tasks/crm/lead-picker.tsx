@@ -1,4 +1,6 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { useEffect, useState } from "react";
 import { TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ export function TaskLeadPicker({
   onSelect: (lead: LeadDetail) => void;
   onError: (error: unknown) => void;
 }) {
+  const copy = useCrmCopy();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<LeadList | null>(null);
@@ -46,7 +49,7 @@ export function TaskLeadPicker({
       } catch {
         if (!controller.signal.aborted)
           setMessage(
-            "Leads could not be loaded. Change the search to try again.",
+            copy("Leads could not be loaded. Change the search to try again."),
           );
       } finally {
         if (!controller.signal.aborted) setBusy(false);
@@ -56,13 +59,13 @@ export function TaskLeadPicker({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, page, manager]);
+  }, [query, page, manager, copy]);
   return (
     <div className="space-y-4">
       <TextField
         id="task-lead-search"
-        label="Search leads"
-        placeholder="Search by lead name"
+        label={copy("Search leads")}
+        placeholder={copy("Search by lead name")}
         value={query}
         disabled={disabled || pendingId !== null}
         onChange={(event) => {
@@ -80,7 +83,7 @@ export function TaskLeadPicker({
         aria-busy={busy}
         className="min-w-0 space-y-2"
       >
-        <legend className="sr-only">Choose a lead</legend>
+        <legend className="sr-only">{copy("Choose a lead")}</legend>
         {data?.items.map((lead) => (
           <label
             key={lead.id}
@@ -107,12 +110,12 @@ export function TaskLeadPicker({
             <span className="min-w-0 text-sm">
               <span className="block font-medium break-words">{lead.name}</span>
               <span className="mt-1 block text-xs text-muted-foreground">
-                {lead.assignedAgent?.name || "Unassigned"} ·{" "}
-                {stageLabels[lead.stage]}
+                {lead.assignedAgent?.name || copy("Unassigned")} ·{" "}
+                {copy(stageLabels[lead.stage])}
               </span>
               {taskEligibility(lead) && (
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  Review lead eligibility before creating a task
+                  {copy("Review lead eligibility before creating a task")}
                 </span>
               )}
             </span>
@@ -120,7 +123,7 @@ export function TaskLeadPicker({
         ))}
         {data?.items.length === 0 && (
           <p className="py-4 text-sm text-muted-foreground">
-            No matching leads. Try another name.
+            {copy("No matching leads. Try another name.")}
           </p>
         )}
       </fieldset>
@@ -133,9 +136,11 @@ export function TaskLeadPicker({
             disabled={disabled || busy || pendingId !== null || page === 1}
             onClick={() => setPage(page - 1)}
           >
-            Previous leads
+            {copy("Previous leads")}
           </Button>
-          <span className="text-xs text-muted-foreground">Page {page}</span>
+          <span className="text-xs text-muted-foreground">
+            {copy("Page")} {page}
+          </span>
           <Button
             type="button"
             variant="outline"
@@ -148,7 +153,7 @@ export function TaskLeadPicker({
             }
             onClick={() => setPage(page + 1)}
           >
-            Next leads
+            {copy("Next leads")}
           </Button>
         </div>
       )}

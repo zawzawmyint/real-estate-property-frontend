@@ -1,3 +1,4 @@
+import { createCrmCopy, type CrmCopy } from "@/i18n/crm-copy";
 import {
   Accessibility,
   type DragEndEvent,
@@ -20,27 +21,48 @@ export function pipelineDropStage({
     : undefined;
 }
 
-export const pipelineAccessibility = Accessibility.configure({
-  announcements: {
-    dragstart({ operation: { source } }: DragStartEvent) {
-      if (source)
-        return `${source.data.name} picked up. Use arrow keys to choose a stage, Space to drop, or Escape to cancel.`;
+export function createPipelineAccessibility(copy: CrmCopy) {
+  return Accessibility.configure({
+    announcements: {
+      dragstart({ operation: { source } }: DragStartEvent) {
+        if (source)
+          return copy(
+            "{name} picked up. Use arrow keys to choose a stage, Space to drop, or Escape to cancel.",
+            { name: String(source.data.name) },
+          );
+      },
+      dragover({ operation }: DragOverEvent) {
+        const stage = pipelineDropStage(operation);
+        if (operation.source && stage)
+          return copy("{name} over {stage}.", {
+            name: String(operation.source.data.name),
+            stage: copy(stageLabels[stage]),
+          });
+      },
+      dragend({ operation, canceled }: DragEndEvent) {
+        if (!operation.source) return;
+        if (canceled)
+          return copy("Move canceled. {name} remains in its original stage.", {
+            name: String(operation.source.data.name),
+          });
+        const stage = pipelineDropStage(operation);
+        if (!stage || stage === operation.source.data.stage)
+          return copy("{name} remains in its original stage.", {
+            name: String(operation.source.data.name),
+          });
+        if (stage === "won" || stage === "lost")
+          return copy("{name} dropped in {stage}. Waiting for confirmation.", {
+            name: String(operation.source.data.name),
+            stage: copy(stageLabels[stage]),
+          });
+        return copy("Moving {name} to {stage}. Saving stage change.", {
+          name: String(operation.source.data.name),
+          stage: copy(stageLabels[stage]),
+        });
+      },
     },
-    dragover({ operation }: DragOverEvent) {
-      const stage = pipelineDropStage(operation);
-      if (operation.source && stage)
-        return `${operation.source.data.name} over ${stageLabels[stage]}.`;
-    },
-    dragend({ operation, canceled }: DragEndEvent) {
-      if (!operation.source) return;
-      if (canceled)
-        return `Move canceled. ${operation.source.data.name} remains in its original stage.`;
-      const stage = pipelineDropStage(operation);
-      if (!stage || stage === operation.source.data.stage)
-        return `${operation.source.data.name} remains in its original stage.`;
-      if (stage === "won" || stage === "lost")
-        return `${operation.source.data.name} dropped in ${stageLabels[stage]}. Waiting for confirmation.`;
-      return `Moving ${operation.source.data.name} to ${stageLabels[stage]}. Saving stage change.`;
-    },
-  },
-});
+  });
+}
+export const pipelineAccessibility = createPipelineAccessibility(
+  createCrmCopy("en"),
+);

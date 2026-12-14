@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,12 +19,16 @@ export function PropertyGallery({
   photos,
   title,
   purpose,
+  titleLanguage,
 }: {
   photos: PropertyPhoto[];
   title: string;
+  titleLanguage?: "ar" | "en";
   purpose: PublicPropertyDetail["purpose"];
 }) {
   const [index, setIndex] = useState(0);
+  const t = useTranslations("public.gallery");
+  const isRtl = useLocale() === "ar";
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const move = (direction: number) =>
@@ -39,9 +44,9 @@ export function PropertyGallery({
 
   return (
     <Dialog>
-      <section aria-label="Property photos" className="property-gallery">
+      <section aria-label={t("photos")} className="property-gallery">
         <Badge className="property-gallery-purpose">
-          {purpose === "rent" ? "For rent" : "For sale"}
+          {purpose === "rent" ? t("rent") : t("sale")}
         </Badge>
         <div
           className={`property-gallery-mosaic${photos.length > 1 ? " property-gallery-mosaic--multiple" : ""}`}
@@ -54,11 +59,11 @@ export function PropertyGallery({
               />
             }
             onClick={() => setIndex(0)}
-            aria-label="Open cover photo"
+            aria-label={t("cover")}
           >
             <PropertyImage
               photo={cover}
-              alt={`${title} — photo 1`}
+              alt={t("photo", { title, number: 1 })}
               priority
               className="property-gallery-image"
             />
@@ -74,11 +79,11 @@ export function PropertyGallery({
                     <Button variant="ghost" className="property-gallery-tile" />
                   }
                   onClick={() => setIndex(offset + 1)}
-                  aria-label={`Open photo ${offset + 2}`}
+                  aria-label={t("openPhoto", { number: offset + 2 })}
                 >
                   <PropertyImage
                     photo={photo}
-                    alt={`${title} — photo ${offset + 2}`}
+                    alt={t("photo", { title, number: offset + 2 })}
                     className="property-gallery-image"
                   />
                 </DialogTrigger>
@@ -97,7 +102,7 @@ export function PropertyGallery({
           onClick={() => setIndex(0)}
         >
           <Icon name="camera" />
-          View all {photos.length} {photos.length === 1 ? "photo" : "photos"}
+          {t("all", { count: photos.length })}
         </DialogTrigger>
       </section>
       <DialogContent
@@ -107,25 +112,34 @@ export function PropertyGallery({
           if (photos.length < 2) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
-            move(event.key === "ArrowLeft" ? -1 : 1);
+            move((event.key === "ArrowLeft" ? -1 : 1) * (isRtl ? -1 : 1));
           }
         }}
       >
         <DialogTitle
           ref={titleRef}
+          lang={titleLanguage}
+          dir={
+            titleLanguage === "ar"
+              ? "rtl"
+              : titleLanguage === "en"
+                ? "ltr"
+                : "auto"
+          }
           tabIndex={-1}
           className="min-w-0 pe-12 text-lg [overflow-wrap:anywhere]"
         >
           {title}
         </DialogTitle>
-        <DialogDescription>
-          Browse the property photos. Use the left and right arrow keys to move
-          between photos.
-        </DialogDescription>
+        <DialogDescription>{t("help")}</DialogDescription>
         <PropertyImage
           key={selected.id}
           photo={selected}
-          alt={`${title} — photo ${index + 1} of ${photos.length}`}
+          alt={t("selected", {
+            title,
+            number: index + 1,
+            total: photos.length,
+          })}
           priority
           fit="contain"
           className="h-[min(60dvh,640px)] rounded-lg"
@@ -133,12 +147,14 @@ export function PropertyGallery({
         <div className="flex items-center justify-between gap-3">
           <Button
             variant="outline"
-            aria-label="Previous photo"
+            aria-label={t("previousPhoto")}
             onClick={() => move(-1)}
             disabled={photos.length < 2}
           >
-            <span aria-hidden="true">←</span>
-            <span className="hidden sm:inline">Previous</span>
+            <span aria-hidden="true" className="cn-rtl-flip">
+              ←
+            </span>
+            <span className="hidden sm:inline">{t("previous")}</span>
           </Button>
           <p
             aria-live="polite"
@@ -149,12 +165,14 @@ export function PropertyGallery({
           </p>
           <Button
             variant="outline"
-            aria-label="Next photo"
+            aria-label={t("nextPhoto")}
             onClick={() => move(1)}
             disabled={photos.length < 2}
           >
-            <span className="hidden sm:inline">Next</span>
-            <span aria-hidden="true">→</span>
+            <span className="hidden sm:inline">{t("next")}</span>
+            <span aria-hidden="true" className="cn-rtl-flip">
+              →
+            </span>
           </Button>
         </div>
       </DialogContent>

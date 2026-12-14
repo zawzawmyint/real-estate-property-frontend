@@ -1,6 +1,7 @@
 import "server-only";
 
-import { redirect } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
+import { getLocale } from "next-intl/server";
 import { getStaffProperties } from "@/lib/api/server";
 import {
   serializePropertyFilters,
@@ -30,7 +31,7 @@ export async function PropertyInventoryResults({
   } catch (error) {
     if (error instanceof SessionServiceError) return <SessionRetry />;
     if (error instanceof PropertyApiError && error.status === 401)
-      redirect("/login");
+      return redirect({ href: "/login", locale: await getLocale() });
 
     throw error;
   }

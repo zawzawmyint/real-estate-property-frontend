@@ -1,19 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
 
 const destinations = [
-  ["/crm", "Overview", "overview"],
-  ["/crm/properties", "Properties", "properties"],
-  ["/crm/leads", "Leads", "leads"],
-  ["/crm/viewings", "Viewings", "calendar"],
-  ["/crm/tasks", "Tasks", "tasks"],
-  ["/crm/commissions", "Commissions", "commissions"],
-  ["/crm/reports/agents", "Reports", "overview"],
-  ["/crm/activity-log", "Activity log", "tasks"],
+  ["/crm", "overview", "overview"],
+  ["/crm/properties", "properties", "properties"],
+  ["/crm/leads", "leads", "leads"],
+  ["/crm/viewings", "viewings", "calendar"],
+  ["/crm/tasks", "tasks", "tasks"],
+  ["/crm/commissions", "commissions", "commissions"],
+  ["/crm/reports/agents", "reports", "overview"],
+  ["/crm/activity-log", "activity", "tasks"],
 ] as const;
 
 export function WorkspaceNavigation({
@@ -25,19 +26,20 @@ export function WorkspaceNavigation({
   auditAccess?: boolean;
   agent?: boolean;
 }) {
+  const t = useTranslations("common");
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label="Workspace navigation"
+      aria-label={t("workspaceNav")}
       className={cn("flex gap-2", showLabels ? "flex-col" : "lg:flex-col")}
     >
       {destinations.map(([href, defaultLabel, icon]) => {
         if (href === "/crm/activity-log" && !auditAccess) return null;
         const label =
           agent && href === "/crm/commissions"
-            ? "My commissions"
-            : defaultLabel;
+            ? t("myCommissions")
+            : t(defaultLabel);
         const active =
           href === "/crm"
             ? pathname === href

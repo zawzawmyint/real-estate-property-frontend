@@ -70,6 +70,13 @@ export interface components {
       height: number;
     };
     PublicAgency: {
+      /** @description Actual source language of each selected field. Arrays report one language for all entries. */
+      resolvedLanguages: {
+        /** @enum {string|null} */
+        address: "en" | "ar" | null;
+        /** @enum {string|null} */
+        officeHours: "en" | "ar" | null;
+      };
       name: string;
       isDemo: boolean;
       /** @description Canonical phone: ASCII spaces only, trimmed, 3-40 characters and at least one digit. Repeated internal spaces are preserved. */
@@ -90,6 +97,13 @@ export interface components {
       mapUrl: string | null;
     };
     PublicAgentSummary: {
+      /** @description Actual source language of each selected field. Arrays report one language for all entries. */
+      resolvedLanguages: {
+        /** @enum {string} */
+        title: "en" | "ar";
+        /** @enum {string|null} */
+        specialties: "en" | "ar" | null;
+      };
       slug: string;
       name: string;
       title: string;
@@ -99,6 +113,17 @@ export interface components {
       isDemo: boolean;
     };
     PublicAgentDetail: {
+      /** @description Actual source language of each selected field. Arrays report one language for all entries. */
+      resolvedLanguages: {
+        /** @enum {string} */
+        title: "en" | "ar";
+        /** @enum {string|null} */
+        specialties: "en" | "ar" | null;
+        /** @enum {string} */
+        introduction: "en" | "ar";
+        /** @enum {string} */
+        biography: "en" | "ar";
+      };
       slug: string;
       name: string;
       title: string;
@@ -137,7 +162,10 @@ export interface operations {
   getPublicAgency: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English. */
+        "Accept-Language"?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -146,6 +174,9 @@ export interface operations {
       /** @description Public content */
       200: {
         headers: {
+          "Content-Language"?: "en" | "ar";
+          /** @description Includes Accept-Language. */
+          Vary?: string;
           "Cache-Control"?: "no-store";
           "X-Request-Id"?: string;
           [name: string]: unknown;
@@ -181,7 +212,10 @@ export interface operations {
   listPublicAgents: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English. */
+        "Accept-Language"?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -190,6 +224,9 @@ export interface operations {
       /** @description Public content */
       200: {
         headers: {
+          "Content-Language"?: "en" | "ar";
+          /** @description Includes Accept-Language. */
+          Vary?: string;
           "Cache-Control"?: "no-store";
           "X-Request-Id"?: string;
           [name: string]: unknown;
@@ -225,7 +262,10 @@ export interface operations {
   getPublicAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English. */
+        "Accept-Language"?: string;
+      };
       path: {
         slug: string;
       };
@@ -236,6 +276,9 @@ export interface operations {
       /** @description Public content */
       200: {
         headers: {
+          "Content-Language"?: "en" | "ar";
+          /** @description Includes Accept-Language. */
+          Vary?: string;
           "Cache-Control"?: "no-store";
           "X-Request-Id"?: string;
           [name: string]: unknown;

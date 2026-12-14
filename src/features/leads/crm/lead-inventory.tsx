@@ -1,5 +1,7 @@
+import { useCrmCopy } from "@/i18n/crm-copy";
+import { getCrmCopy } from "@/i18n/crm-copy-server";
 import "server-only";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { requireStaffSession } from "@/lib/auth/server";
 import { SessionServiceError } from "@/lib/auth/transport";
 import { SessionRetry } from "@/features/auth/session-retry";
@@ -25,15 +27,16 @@ async function inventoryContext(query: string) {
 }
 
 export function InvalidLeadFilters() {
+  const copy = useCrmCopy();
   return (
     <Alert variant="destructive">
       <AlertDescription>
-        These lead filters are invalid.{" "}
+        {copy("These lead filters are invalid.")}{" "}
         <Link
           href="/crm/leads"
           className={buttonVariants({ variant: "outline" })}
         >
-          Clear filters and try again
+          {copy("Clear filters and try again")}
         </Link>
       </AlertDescription>
     </Alert>
@@ -75,6 +78,7 @@ export async function LeadResultRegion({ query }: { query: string }) {
 }
 
 export async function CreateLeadAction({ query }: { query?: string } = {}) {
+  const copy = await getCrmCopy();
   let context;
   try {
     context = await inventoryContext(query || "");
@@ -100,7 +104,7 @@ export async function CreateLeadAction({ query }: { query?: string } = {}) {
             "gap-2 px-3 sm:px-5",
           )}
         >
-          Import CSV
+          {copy("Import CSV")}
         </Link>
       )}
       <Link
@@ -108,7 +112,7 @@ export async function CreateLeadAction({ query }: { query?: string } = {}) {
         className={cn(buttonVariants(), "gap-2 px-3 sm:px-5")}
       >
         <Icon name="plus" />
-        New lead
+        {copy("New lead")}
       </Link>
     </div>
   );

@@ -1,5 +1,7 @@
+import { getCrmCopy } from "@/i18n/crm-copy-server";
 import type { ReactNode } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,13 +29,14 @@ const titles = {
 };
 
 export async function CommissionTermsPage({ route }: { route: Route }) {
+  const copy = await getCrmCopy();
   const staff = await requireStaffSession();
   const staffId = staff.id;
   async function saveCommission(intent: DealIntent) {
     "use server";
     return mutateCommission(staffId, intent);
   }
-  const title = titles[route.kind];
+  const title = copy(titles[route.kind]);
   const detailPath =
     route.kind === "create"
       ? commissionsPath
@@ -42,7 +45,9 @@ export async function CommissionTermsPage({ route }: { route: Route }) {
 
   if (staff.role === "agent")
     content = (
-      <CommissionNotice message="Your account cannot change commission records." />
+      <CommissionNotice
+        message={copy("Your account cannot change commission records.")}
+      />
     );
   else {
     if (route.kind !== "create" && !z.uuid().safeParse(route.dealId).success)
@@ -50,15 +55,22 @@ export async function CommissionTermsPage({ route }: { route: Route }) {
     try {
       content = await renderTerms(route, staffId, saveCommission);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) redirect("/login");
+      if (error instanceof ApiError && error.status === 401)
+        redirect({ href: "/login", locale: copy.locale });
       if (error instanceof ApiError && [403, 404].includes(error.status))
         content = (
-          <CommissionNotice message="This lead or commission record is unavailable to your account." />
+          <CommissionNotice
+            message={copy(
+              "This lead or commission record is unavailable to your account.",
+            )}
+            requestId={error.requestId}
+          />
         );
       else {
         content = (
           <CommissionNotice
-            message="The current deal details could not be verified."
+            message={copy("The current deal details could not be verified.")}
+            requestId={error instanceof ApiError ? error.requestId : undefined}
             retry
           />
         );
@@ -76,12 +88,14 @@ export async function CommissionTermsPage({ route }: { route: Route }) {
         variant="workspace"
         description={
           route.kind === "replace"
-            ? "Correct the terms on a retained void deal."
-            : "Confirm the actual closing terms and commission split."
+            ? copy("Correct the terms on a retained void deal.")
+            : copy("Confirm the actual closing terms and commission split.")
         }
         actions={
           <DealLink href={detailPath}>
-            {route.kind === "create" ? "Commissions" : "Back to deal"}
+            {route.kind === "create"
+              ? copy("Commissions")
+              : copy("Back to deal")}
           </DealLink>
         }
       />
@@ -95,16 +109,21 @@ async function renderTerms(
   staffId: string,
   saveCommission: SaveCommission,
 ) {
+  const copy = await getCrmCopy();
   let content: ReactNode;
   if (route.kind === "create") {
     const raw = z.uuid().safeParse(route.leadId);
     if (!raw.success)
       content = (
-        <DealPanel title="Choose a Won lead">
+        <DealPanel title={copy("Choose a Won lead")}>
           <p className="text-sm text-muted-foreground">
-            Open a Won lead and use Record deal to confirm its commission terms.
+            {copy(
+              "Open a Won lead and use Record deal to confirm its commission terms.",
+            )}
           </p>
-          <DealLink href="/crm/leads?stage=won">View Won leads</DealLink>
+          <DealLink href="/crm/leads?stage=won">
+            {copy("View Won leads")}
+          </DealLink>
         </DealPanel>
       );
     else {
@@ -115,19 +134,21 @@ async function renderTerms(
       const existing = lookup.deal;
       if (existing)
         content = (
-          <DealPanel title="A deal is already recorded">
+          <DealPanel title={copy("A deal is already recorded")}>
             <DealLink href={`${commissionsPath}/${existing.id}`}>
-              View deal
+              {copy("View deal")}
             </DealLink>
           </DealPanel>
         );
       else if (lead.stage !== "won")
         content = (
-          <DealPanel title="This lead is not Won">
+          <DealPanel title={copy("This lead is not Won")}>
             <p className="text-sm text-muted-foreground">
-              A lead must be Won before recording a deal.
+              {copy("A lead must be Won before recording a deal.")}
             </p>
-            <DealLink href={`/crm/leads/${lead.id}`}>View lead</DealLink>
+            <DealLink href={`/crm/leads/${lead.id}`}>
+              {copy("View lead")}
+            </DealLink>
           </DealPanel>
         );
       else
@@ -158,7 +179,11 @@ async function renderTerms(
     const detail = await getDealDetail(route.dealId);
     if (!("entries" in detail))
       content = (
-        <CommissionNotice message="This commission record is unavailable to your account." />
+        <CommissionNotice
+          message={copy(
+            "This commission record is unavailable to your account.",
+          )}
+        />
       );
     else if (route.kind === "terms") {
       content =
@@ -174,13 +199,17 @@ async function renderTerms(
             />
           </DealPanel>
         ) : (
-          <CommissionNotice message="These terms cannot be edited. Review the saved deal and its financial history." />
+          <CommissionNotice
+            message={copy(
+              "These terms cannot be edited. Review the saved deal and its financial history.",
+            )}
+          />
         );
     } else if (detail.replacedByDealId) {
       content = (
-        <DealPanel title="A corrected deal already exists">
+        <DealPanel title={copy("A corrected deal already exists")}>
           <DealLink href={`${commissionsPath}/${detail.replacedByDealId}`}>
-            View corrected deal
+            {copy("View corrected deal")}
           </DealLink>
         </DealPanel>
       );
@@ -191,7 +220,11 @@ async function renderTerms(
       detail.currentLeadStage !== "won"
     ) {
       content = (
-        <CommissionNotice message="A corrected deal requires the latest void record with zero active balances and a Won lead." />
+        <CommissionNotice
+          message={copy(
+            "A corrected deal requires the latest void record with zero active balances and a Won lead.",
+          )}
+        />
       );
     } else {
       const [lead, lookup] = await Promise.all([
@@ -202,14 +235,18 @@ async function renderTerms(
         lead.stage !== "won" ||
         lookup.deal?.id !== detail.id ||
         lookup.deal.status !== "void" ? (
-          <CommissionNotice message="The source deal or lead changed. Review the latest record before continuing." />
+          <CommissionNotice
+            message={copy(
+              "The source deal or lead changed. Review the latest record before continuing.",
+            )}
+          />
         ) : (
           <DealPanel title={lead.name}>
             <Alert>
               <AlertDescription>
-                Confirm the corrected terms for this lead. The original history
-                stays on the void deal. The corrected deal starts with zero
-                receipts and agent payments.
+                {copy(
+                  "Confirm the corrected terms for this lead. The original history stays on the void deal. The corrected deal starts with zero receipts and agent payments.",
+                )}
               </AlertDescription>
             </Alert>
             <DealTermsForm

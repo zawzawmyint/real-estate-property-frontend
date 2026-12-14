@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 export function PropertyRetry() {
+  const t = useTranslations("public.retry");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -18,7 +20,7 @@ export function PropertyRetry() {
       className="gap-2"
     >
       {pending && <Spinner className="size-5 text-primary" />}
-      {pending ? "Retrying…" : "Try again"}
+      {pending ? t("pending") : t("retry")}
     </Button>
   );
 }

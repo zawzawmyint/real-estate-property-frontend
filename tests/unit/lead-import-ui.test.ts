@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const session = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/server", () => ({ requireStaffSession: session }));
-import LeadImportPage from "@/app/(staff)/crm/leads/import/page";
+import LeadImportPage from "@/app/[locale]/(staff)/crm/leads/import/page";
 import { CreateLeadAction } from "@/features/leads/crm/lead-inventory";
 
 beforeEach(() => session.mockResolvedValue({ id: "manager", role: "manager" }));

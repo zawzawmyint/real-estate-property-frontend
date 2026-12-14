@@ -1,17 +1,19 @@
+import { useCrmCopy } from "@/i18n/crm-copy";
 import { BuildingLoader } from "@/components/ui/building-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function PipelineLoading() {
+  const copy = useCrmCopy();
   return (
     <div
       role="status"
-      aria-label="Loading pipeline"
+      aria-label={copy("Loading pipeline")}
       className="min-w-0 space-y-5"
     >
       <div className="flex items-center gap-3">
         <BuildingLoader className="size-16" />
         <span className="text-sm text-muted-foreground">
-          Loading your pipeline…
+          {copy("Loading your pipeline…")}
         </span>
       </div>
       <div aria-hidden="true" className="grid gap-4 md:grid-cols-3">

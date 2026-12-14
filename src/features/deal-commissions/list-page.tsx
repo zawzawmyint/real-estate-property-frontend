@@ -1,6 +1,8 @@
+import type { CrmCopy } from "@/i18n/crm-copy";
+import { getCrmCopy } from "@/i18n/crm-copy-server";
 import { Suspense } from "react";
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { redirect } from "@/i18n/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { DataTable, type DataColumn } from "@/components/crm/data-table";
 import { CollectionPagination } from "@/components/crm/collection-pagination";
@@ -57,22 +59,27 @@ function filterHref(filters: DealFilters, page?: number) {
   return query ? `${commissionsPath}?${query}` : commissionsPath;
 }
 
-function dealTitle(row: DealListItem, manager: boolean) {
+function dealTitle(row: DealListItem, manager: boolean, copy: CrmCopy) {
   return (
     <div className="min-w-40 max-w-72 whitespace-normal wrap-anywhere">
       <Link
         href={`${commissionsPath}/${row.id}`}
         className="font-medium text-primary underline-offset-4 hover:underline"
       >
-        {row.property.title}
+        <bdi>{row.property.title}</bdi>
       </Link>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {row.purpose === "sale" ? "Sale" : "Rental"}
-        {manager && "leadLabel" in row ? ` · ${row.leadLabel}` : ""}
+        {row.purpose === "sale" ? copy("Sale") : copy("Rental")}
+        {manager && "leadLabel" in row && (
+          <>
+            {" "}
+            · <bdi>{row.leadLabel}</bdi>
+          </>
+        )}
       </p>
       {row.status === "void" && (
         <Badge variant="outline" className="mt-1">
-          Void
+          {copy("Void")}
         </Badge>
       )}
     </div>
@@ -88,17 +95,27 @@ async function CommissionResults({
   manager: boolean;
   deals: Promise<DealList>;
 }) {
+  const copy = await getCrmCopy();
+  const { locale } = copy;
   let result;
   try {
     result = await deals;
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/login");
+    if (error instanceof ApiError && error.status === 401)
+      redirect({ href: "/login", locale: copy.locale });
     if (error instanceof ApiError && error.status === 403)
       return (
-        <CommissionNotice message="Your account cannot view these commission records." />
+        <CommissionNotice
+          message={copy("Your account cannot view these commission records.")}
+          requestId={error.requestId}
+        />
       );
     return (
-      <CommissionNotice message="Commissions could not be loaded." retry />
+      <CommissionNotice
+        message={copy("Commissions could not be loaded.")}
+        requestId={error instanceof ApiError ? error.requestId : undefined}
+        retry
+      />
     );
   }
 
@@ -112,17 +129,21 @@ async function CommissionResults({
     filters.agentId,
   );
   const columns: DataColumn<DealListItem>[] = [
-    { id: "deal", header: "Deal", cell: (row) => dealTitle(row, manager) },
+    {
+      id: "deal",
+      header: copy("Deal"),
+      cell: (row) => dealTitle(row, manager, copy),
+    },
     {
       id: "closed",
-      header: "Closed",
+      header: copy("Closed"),
       cell: (row) => <BusinessDate value={row.closedOn} />,
     },
     ...(manager
       ? [
           {
             id: "agent",
-            header: "Agent",
+            header: copy("Agent"),
             cell: (row: DealListItem) =>
               "agent" in row && (
                 <span className="block min-w-36 max-w-44 whitespace-normal wrap-anywhere">
@@ -132,47 +153,50 @@ async function CommissionResults({
           },
           {
             id: "commission",
-            header: "Commission",
+            header: copy("Commission"),
             cell: (row: DealListItem) =>
-              "commissionFils" in row && formatAed(row.commissionFils),
+              "commissionFils" in row && formatAed(row.commissionFils, locale),
           },
         ]
       : []),
     {
       id: "collection",
-      header: "Collection",
+      header: copy("Collection"),
       cell: (row) => <CollectionBadge value={row.collectionStatus} />,
     },
     {
       id: "payment",
-      header: "Agent payment",
+      header: copy("Agent payment"),
       cell: (row) => <PaymentBadge value={row.paymentStatus} />,
     },
     {
       id: "entitlement",
-      header: "Agent entitlement",
-      cell: (row) => formatAed(row.agentEntitlementFils),
+      header: copy("Agent entitlement"),
+      cell: (row) => formatAed(row.agentEntitlementFils, locale),
     },
     {
       id: "outstanding",
-      header: "Agent outstanding",
-      cell: (row) => formatAed(row.agentOutstandingFils),
+      header: copy("Agent outstanding"),
+      cell: (row) => formatAed(row.agentOutstandingFils, locale),
     },
   ];
 
   return (
-    <section aria-label="Commission results" className="min-w-0 space-y-4">
+    <section
+      aria-label={copy("Commission results")}
+      className="min-w-0 space-y-4"
+    >
       <section aria-labelledby="commission-summary" className="space-y-3">
         <h2 id="commission-summary" className="text-base font-semibold">
-          Filtered totals
+          {copy("Filtered totals")}
         </h2>
         {manager && "commissionFils" in summary && (
           <div className="rounded-xl border border-border bg-card p-4">
             <Facts
               className="sm:grid-cols-2 xl:grid-cols-4"
               items={agencySummaryKeys.map((key) => [
-                summaryLabels[key],
-                formatAed(summary[key]),
+                copy(summaryLabels[key]),
+                formatAed(summary[key], locale),
               ])}
             />
           </div>
@@ -181,15 +205,15 @@ async function CommissionResults({
           <Facts
             className="sm:grid-cols-2 xl:grid-cols-4"
             items={agentSummaryKeys.map((key) => [
-              summaryLabels[key],
-              formatAed(summary[key]),
+              copy(summaryLabels[key]),
+              formatAed(summary[key], locale),
             ])}
           />
         </div>
       </section>
       <DataTable
-        label="Deal commissions"
-        scrollLabel="Commission columns"
+        label={copy("Deal commissions")}
+        scrollLabel={copy("Commission columns")}
         mobileBreakpoint="xl"
         variant="workspace"
         rows={items}
@@ -198,17 +222,19 @@ async function CommissionResults({
         empty={
           <p role="status" className="py-2">
             {total > 0
-              ? "There are no deals on this page."
+              ? copy("There are no deals on this page.")
               : filtered
-                ? "No commission records match these filters."
+                ? copy("No commission records match these filters.")
                 : manager
-                  ? "No active commission records. Open a Won lead to record a deal."
-                  : "You have no active commission records."}
+                  ? copy(
+                      "No active commission records. Open a Won lead to record a deal.",
+                    )
+                  : copy("You have no active commission records.")}
           </p>
         }
         renderMobile={(row) => (
           <article className="space-y-3 rounded-xl border border-border bg-card p-4">
-            {dealTitle(row, manager)}
+            {dealTitle(row, manager, copy)}
             <Facts
               className="grid-cols-1 min-[380px]:grid-cols-2"
               items={columns
@@ -264,6 +290,7 @@ export async function CommissionListPage({
 }: {
   search: CommissionSearch;
 }) {
+  const copy = await getCrmCopy();
   const staff = await requireStaffSession();
   const manager = staff.role !== "agent";
   const filters = parseCommissionFilters(search, manager);
@@ -279,16 +306,22 @@ export async function CommissionListPage({
       className="min-w-0 flex-1 space-y-5 px-4 py-6 sm:px-8"
     >
       <PageHeader
-        title={manager ? "Commissions" : "My commissions"}
+        title={manager ? copy("Commissions") : copy("My commissions")}
         variant="workspace"
         description={
           manager
-            ? "Track agency commission collection and recorded agent payments."
-            : "Review your commission entitlement and recorded agent payments."
+            ? copy(
+                "Track agency commission collection and recorded agent payments.",
+              )
+            : copy(
+                "Review your commission entitlement and recorded agent payments.",
+              )
         }
         actions={
           manager && (
-            <DealLink href="/crm/leads?stage=won">View Won leads</DealLink>
+            <DealLink href="/crm/leads?stage=won">
+              {copy("View Won leads")}
+            </DealLink>
           )
         }
       />
@@ -311,7 +344,7 @@ export async function CommissionListPage({
                 role="status"
                 className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground"
               >
-                Loading commissions…
+                {copy("Loading commissions…")}
               </p>
             }
           >
@@ -324,7 +357,7 @@ export async function CommissionListPage({
         </>
       ) : (
         <CommissionNotice
-          message="These commission filters are invalid."
+          message={copy("These commission filters are invalid.")}
           resetHref={commissionsPath}
         />
       )}

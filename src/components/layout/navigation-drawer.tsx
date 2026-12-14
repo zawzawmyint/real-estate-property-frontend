@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -34,9 +35,9 @@ export function NavigationDrawer({
   desktopQuery,
   children,
   heading,
-  triggerLabel = "Menu",
+  triggerLabel,
   triggerIcon = "menu",
-  description = "Find your way around Avenor.",
+  description,
 }: {
   title: string;
   desktopQuery: string;
@@ -46,6 +47,8 @@ export function NavigationDrawer({
   triggerIcon?: "menu" | "user";
   description?: string;
 }) {
+  const t = useTranslations("common");
+  const locale = useLocale();
   const ready = useClientReady();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -71,15 +74,15 @@ export function NavigationDrawer({
             variant="ghost"
             size="icon"
             disabled={!ready}
-            title={triggerLabel}
-            aria-label={triggerLabel}
+            title={triggerLabel ?? t("menu")}
+            aria-label={triggerLabel ?? t("menu")}
           />
         }
       >
         <Icon name={triggerIcon} />
       </SheetTrigger>
       <SheetContent
-        side="left"
+        side={locale === "ar" ? "right" : "left"}
         style={{ width: "min(320px, calc(100vw - 32px))" }}
         className="gap-0 overflow-y-auto motion-reduce:transition-none"
       >
@@ -89,7 +92,7 @@ export function NavigationDrawer({
             {title}
           </SheetTitle>
           <SheetDescription className={heading ? "sr-only" : undefined}>
-            {description}
+            {description ?? t("menuDescription")}
           </SheetDescription>
         </SheetHeader>
         <div

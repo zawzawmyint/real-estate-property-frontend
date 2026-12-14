@@ -1,16 +1,16 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BuildingLoader } from "@/components/ui/building-loader";
 import { PropertyImagePlaceholder } from "./property-image-placeholder";
 
 export function PropertyInventoryLoading() {
+  const t = useTranslations("public.propertyLoading");
   return (
-    <div role="status" aria-label="Loading inventory" className="space-y-6">
-      <span className="sr-only">Loading inventory…</span>
+    <div role="status" aria-label={t("inventoryLabel")} className="space-y-6">
+      <span className="sr-only">{t("inventory")}</span>
       <div aria-hidden="true" className="flex items-center gap-3 text-primary">
         <BuildingLoader className="size-16" />
-        <span className="text-sm text-muted-foreground">
-          Loading inventory…
-        </span>
+        <span className="text-sm text-muted-foreground">{t("inventory")}</span>
       </div>
       <div aria-hidden="true" className="space-y-6">
         <Skeleton className="h-5 w-48" />
@@ -41,17 +41,16 @@ export function PropertyInventoryLoading() {
 }
 
 export function PropertyCardsLoading() {
+  const t = useTranslations("public.propertyLoading");
   return (
-    <div role="status" className="mt-10" aria-label="Loading properties">
-      <span className="sr-only">Loading properties…</span>
+    <div role="status" className="mt-10" aria-label={t("label")}>
+      <span className="sr-only">{t("loading")}</span>
       <div
         aria-hidden="true"
         className="mb-6 flex items-center gap-3 text-primary"
       >
         <BuildingLoader className="size-16" />
-        <span className="text-sm text-muted-foreground">
-          Loading properties…
-        </span>
+        <span className="text-sm text-muted-foreground">{t("loading")}</span>
       </div>
       <div aria-hidden="true" className="listing-property-grid">
         {[0, 1, 2].map((item) => (

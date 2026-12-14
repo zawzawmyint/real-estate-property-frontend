@@ -1,8 +1,10 @@
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { type StaffProperty } from "../data/types";
-import { formatArea, formatBedrooms, formatPrice } from "../data/filters";
+import { formatArea, formatPrice } from "../data/filters";
 import { PropertyFormSection } from "./property-form-section";
+import { propertyContent } from "../shared/property-content";
 import { PropertyImage } from "../shared/property-image";
 
 export function PropertyReadOnly({
@@ -12,83 +14,115 @@ export function PropertyReadOnly({
   property: StaffProperty;
   canEdit?: boolean;
 }) {
+  const t = useTranslations("public.propertyReadOnly");
+  const status = useTranslations("public.propertyLifecycle");
+  const p = useTranslations("public.property");
+  const locale = useLocale();
+  const title = propertyContent(property.title, property.titleAr, locale);
+  const description =
+    property.description || (locale === "ar" && property.descriptionAr)
+      ? propertyContent(
+          property.description ?? "",
+          property.descriptionAr,
+          locale,
+        )
+      : null;
   return (
     <div className="space-y-6">
       {!canEdit && (
         <Alert>
-          <AlertDescription>
-            You have read-only access to property inventory.
-          </AlertDescription>
+          <AlertDescription>{t("readOnly")}</AlertDescription>
         </Alert>
       )}
-      <PropertyFormSection title="Property details">
+      <PropertyFormSection title={t("details")}>
         <dl className="grid gap-5 sm:grid-cols-2">
-          {[
-            ["Title", property.title],
-            ["Purpose", property.purpose],
-            ["Property type", property.type],
+          {(
             [
-              "Price",
-              property.priceFils == null
-                ? null
-                : formatPrice(property.priceFils, property.purpose),
-            ],
-            [
-              "Location",
-              [property.community, property.city].filter(Boolean).join(", "),
-            ],
-            [
-              "Bedrooms",
-              property.bedrooms == null
-                ? null
-                : formatBedrooms(property.bedrooms),
-            ],
-            ["Bathrooms", property.bathrooms],
-            [
-              "Area",
-              property.areaSqft == null ? null : formatArea(property.areaSqft),
-            ],
-            ["Publishing state", property.publishingState],
-            ["Availability", property.availability],
-          ].map(([label, value]) => (
+              [
+                t("title"),
+                <bdi key="title" lang={title.lang} dir={title.dir}>
+                  {title.text}
+                </bdi>,
+              ],
+              [t("purpose"), status(property.purpose)],
+              [t("type"), property.type ? p(property.type) : null],
+              [
+                t("price"),
+                property.priceFils == null
+                  ? null
+                  : formatPrice(property.priceFils, property.purpose, locale),
+              ],
+              [
+                t("location"),
+                [property.community, property.city].filter(Boolean).join(", "),
+              ],
+              [
+                t("beds"),
+                property.bedrooms == null
+                  ? null
+                  : p("beds", { count: property.bedrooms }),
+              ],
+              [t("baths"), property.bathrooms],
+              [
+                t("area"),
+                property.areaSqft == null
+                  ? null
+                  : formatArea(property.areaSqft, locale),
+              ],
+              [t("state"), status(property.publishingState)],
+              [t("availability"), status(property.availability)],
+            ] satisfies [string, React.ReactNode][]
+          ).map(([label, value]) => (
             <div key={label}>
               <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="mt-1 font-medium">{value ?? "Not set"}</dd>
+              <dd className="mt-1 font-medium">{value ?? t("unset")}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-6 whitespace-pre-line text-sm leading-7">
-          {property.description ?? "No description saved."}
+        <p
+          lang={description?.lang}
+          dir={description?.dir}
+          className="mt-6 whitespace-pre-line text-sm leading-7"
+        >
+          {description?.text ?? t("noDescription")}
         </p>
       </PropertyFormSection>
       {canEdit && (
-        <PropertyFormSection title="Owner contacts">
+        <PropertyFormSection title={t("owner")}>
           <dl className="grid gap-5 sm:grid-cols-2">
             <div>
-              <dt className="text-sm text-muted-foreground">Owner name</dt>
+              <dt className="text-sm text-muted-foreground">
+                {t("ownerName")}
+              </dt>
               <dd className="mt-1 font-medium">
-                {property.ownerName ?? "Not set"}
+                {property.ownerName ?? t("unset")}
               </dd>
             </div>
             <div>
-              <dt className="text-sm text-muted-foreground">Owner phone</dt>
+              <dt className="text-sm text-muted-foreground">
+                {t("ownerPhone")}
+              </dt>
               <dd className="mt-1 font-medium">
-                {property.ownerPhone ?? "Not set"}
+                {property.ownerPhone ? (
+                  <bdi dir="ltr">{property.ownerPhone}</bdi>
+                ) : (
+                  t("unset")
+                )}
               </dd>
             </div>
           </dl>
         </PropertyFormSection>
       )}
-      <PropertyFormSection title="Photos">
+      <PropertyFormSection title={t("photos")}>
         {property.photos.length === 0 && (
-          <p className="text-sm text-muted-foreground">No photos saved.</p>
+          <p className="text-sm text-muted-foreground">{t("noPhotos")}</p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           {property.photos.map((photo, index) => (
             <div key={photo.id}>
               <PropertyImage
                 photo={photo}
-                alt={`${property.title}, photo ${index + 1}`}
+                alt={t("photo", { title: title.text, number: index + 1 })}
                 className="aspect-[4/3] w-full rounded-lg"
               />
             </div>
@@ -96,7 +130,7 @@ export function PropertyReadOnly({
         </div>
       </PropertyFormSection>
       <Link href="/crm/properties" className="text-primary underline">
-        Back to inventory
+        {t("back")}
       </Link>
     </div>
   );

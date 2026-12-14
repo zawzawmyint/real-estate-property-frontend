@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
 
@@ -10,6 +11,7 @@ export function PropertyImagePlaceholder({
   unavailable?: boolean;
   showLabel?: boolean;
 }) {
+  const t = useTranslations("public.propertyImage");
   return (
     <div
       aria-hidden="true"
@@ -22,7 +24,9 @@ export function PropertyImagePlaceholder({
     >
       {unavailable && <Icon name="image" className="size-8 max-w-[40%]" />}
       {unavailable && showLabel && (
-        <span className="text-sm text-muted-foreground">Photo unavailable</span>
+        <span className="text-sm text-muted-foreground">
+          {t("unavailable")}
+        </span>
       )}
     </div>
   );

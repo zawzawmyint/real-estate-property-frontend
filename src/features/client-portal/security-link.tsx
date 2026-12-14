@@ -1,6 +1,8 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { AuthForm } from "./auth-form";
 import { portalAuth } from "./native-client";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,8 @@ export function SecurityLink({
     verificationError: boolean;
   }>();
   const captured = useRef(false);
+  const t = useTranslations("portal.security");
+  useLocaleNavigationGuard({ sensitiveToken: !link });
   useEffect(() => {
     function capture() {
       const url = new URL(window.location.href);
@@ -52,7 +56,7 @@ export function SecurityLink({
     window.addEventListener("hashchange", capture);
     return () => window.removeEventListener("hashchange", capture);
   }, [mode]);
-  if (!link) return <p role="status">Opening your link…</p>;
+  if (!link) return <p role="status">{t("opening")}</p>;
   // A new email link gets its own confirmation state, even during an earlier request.
   return (
     <LinkConfirmation
@@ -75,16 +79,21 @@ function LinkConfirmation({
   verificationError: boolean;
   clientEmail?: string;
 }) {
+  const t = useTranslations("portal.security");
   const [token, setToken] = useState(initialToken);
   const [pending, setPending] = useState(false);
+  const [unresolved, setUnresolved] = useState(false);
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState(
-    verificationError
-      ? "This verification link has expired or is invalid. Request a new email below."
-      : "",
+    verificationError ? t("invalidVerify") : "",
   );
   const [returnTo, setReturnTo] = useState(accountHome);
   const guard = useRef(false);
+  useLocaleNavigationGuard({
+    pending,
+    uncertain: unresolved,
+    sensitiveToken: mode !== "reset-password" && Boolean(token),
+  });
   async function confirm() {
     if (!token || guard.current) return;
     guard.current = true;
@@ -94,10 +103,11 @@ function LinkConfirmation({
       if (mode === "invitation") {
         const result = await acceptInvitation(token);
         if (!result.ok) {
+          setUnresolved(Boolean(result.uncertain));
           setMessage(
             result.uncertain
-              ? "We couldn’t confirm the connection. Check My viewings or contact your agent before reopening this invitation."
-              : "This invitation can’t be used with this account. Contact your agent for a new invitation.",
+              ? t("uncertainInvitation")
+              : t("invalidInvitation"),
           );
           setToken(null);
           return;
@@ -105,8 +115,10 @@ function LinkConfirmation({
       } else {
         const result = await portalAuth.verifyEmail({ query: { token } });
         if (result.error) {
+          const unresolved = !result.error.status || result.error.status >= 500;
+          setUnresolved(unresolved);
           setMessage(
-            "This verification link has expired or is invalid. Request a new email below.",
+            unresolved ? t("networkVerification") : t("invalidVerify"),
           );
           setToken(null);
           return;
@@ -117,10 +129,11 @@ function LinkConfirmation({
       setDone(true);
       setToken(null);
     } catch {
+      setUnresolved(true);
       setMessage(
         mode === "invitation"
-          ? "We couldn’t confirm the connection. Contact your agent before reopening this invitation."
-          : "We couldn’t confirm verification. Try signing in or request a new email.",
+          ? t("networkInvitation")
+          : t("networkVerification"),
       );
       setToken(null);
     } finally {
@@ -129,14 +142,18 @@ function LinkConfirmation({
     }
   }
   if (mode === "reset-password")
-    return <AuthForm mode={mode} token={token ?? undefined} />;
+    return (
+      <AuthForm
+        mode={mode}
+        token={token ?? undefined}
+        onTokenResolved={() => setToken(null)}
+      />
+    );
   if (done)
     return (
       <div className="space-y-4">
         <p role="status">
-          {mode === "invitation"
-            ? "Your account is connected."
-            : "Your email address is verified."}
+          {mode === "invitation" ? t("connected") : t("verified")}
         </p>
         <Link
           className={buttonVariants()}
@@ -146,26 +163,23 @@ function LinkConfirmation({
               : "/portal/login?returnTo=" + encodeURIComponent(returnTo)
           }
         >
-          {mode === "invitation" ? "My viewings" : "Sign in"}
+          {mode === "invitation" ? t("viewings") : t("signIn")}
         </Link>
       </div>
     );
   if (mode === "invitation" && !clientEmail)
     return (
       <div className="space-y-4">
-        <p>
-          Sign in with the email address your agent invited. Then reopen the
-          link in your invitation email to confirm the connection.
-        </p>
+        <p>{t("inviteInstructions")}</p>
         <div className="flex flex-wrap gap-2">
           <Link href="/portal/login" className={buttonVariants()}>
-            Sign in
+            {t("signIn")}
           </Link>
           <Link
             href="/portal/register"
             className={buttonVariants({ variant: "outline" })}
           >
-            Create an account
+            {t("create")}
           </Link>
         </div>
       </div>
@@ -181,33 +195,30 @@ function LinkConfirmation({
         <>
           <p className="break-words text-sm">
             {mode === "invitation"
-              ? "Connect " +
-                clientEmail +
-                " to the viewings your agent arranged?"
-              : "Confirm that this email address belongs to you."}
+              ? t.rich("connectQuestion", {
+                  email: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+                  address: clientEmail ?? "",
+                })
+              : t("verifyQuestion")}
           </p>
           <Button disabled={pending} aria-busy={pending} onClick={confirm}>
             {pending
-              ? "Please wait…"
+              ? t("wait")
               : mode === "invitation"
-                ? "Confirm connection"
-                : "Verify email"}
+                ? t("confirm")
+                : t("verify")}
           </Button>
         </>
       ) : mode === "verify-email" ? (
         <AuthForm mode={mode} />
       ) : (
         <>
-          <p>
-            {message
-              ? ""
-              : "Open the original invitation from your agent to continue."}
-          </p>
+          <p>{message ? "" : t("openOriginal")}</p>
           <Link
             className={buttonVariants({ variant: "outline" })}
             href="/portal/viewings"
           >
-            My viewings
+            {t("viewings")}
           </Link>
         </>
       )}

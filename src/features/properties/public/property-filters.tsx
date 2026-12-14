@@ -1,9 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,51 +36,53 @@ import { parsePublicFilters, serializePropertyFilters } from "../data/filters";
 import { cn } from "@/lib/utils";
 import { useClientReady } from "@/lib/use-client-ready";
 
-const optionalMoney = z.string().refine((value) => {
-  if (!value) return true;
-
-  try {
-    parseAedFilterToFils(value);
-
-    return true;
-  } catch {
-    return false;
-  }
-}, "Enter an AED amount with up to two decimal places, within the allowed budget.");
-
-const filterSchema = z
-  .object({
-    purpose: z.enum(propertyPurposes),
-    location: z.string().trim().max(120, "Use no more than 120 characters."),
-    type: z.enum(["", ...propertyTypes]),
-    minPrice: optionalMoney,
-    maxPrice: optionalMoney,
-    minBedrooms: z
-      .string()
-      .refine(
-        (value) => value === "" || /^(?:[0-9]|1[0-9]|20)$/.test(value),
-        "Choose a minimum number of bedrooms.",
-      ),
-  })
-  .superRefine((values, context) => {
-    if (!values.minPrice || !values.maxPrice) return;
+function filterSchema(t: (key: string) => string) {
+  const optionalMoney = z.string().refine((value) => {
+    if (!value) return true;
 
     try {
-      if (
-        parseAedFilterToFils(values.minPrice) >
-        parseAedFilterToFils(values.maxPrice)
-      )
-        context.addIssue({
-          code: "custom",
-          path: ["maxPrice"],
-          message: "Maximum price must be at least the minimum price.",
-        });
-    } catch {
-      /* Individual money fields already describe invalid input. */
-    }
-  });
+      parseAedFilterToFils(value);
 
-type FilterValues = z.infer<typeof filterSchema>;
+      return true;
+    } catch {
+      return false;
+    }
+  }, t("validMoney"));
+
+  return z
+    .object({
+      purpose: z.enum(propertyPurposes),
+      location: z.string().trim().max(120, t("locationLength")),
+      type: z.enum(["", ...propertyTypes]),
+      minPrice: optionalMoney,
+      maxPrice: optionalMoney,
+      minBedrooms: z
+        .string()
+        .refine(
+          (value) => value === "" || /^(?:[0-9]|1[0-9]|20)$/.test(value),
+          t("validBedrooms"),
+        ),
+    })
+    .superRefine((values, context) => {
+      if (!values.minPrice || !values.maxPrice) return;
+
+      try {
+        if (
+          parseAedFilterToFils(values.minPrice) >
+          parseAedFilterToFils(values.maxPrice)
+        )
+          context.addIssue({
+            code: "custom",
+            path: ["maxPrice"],
+            message: t("maxRange"),
+          });
+      } catch {
+        /* Individual money fields already describe invalid input. */
+      }
+    });
+}
+
+type FilterValues = z.infer<ReturnType<typeof filterSchema>>;
 
 function SearchForm({
   query = "",
@@ -93,6 +96,8 @@ function SearchForm({
   onApplied?: () => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("public.propertyFilters");
+  const p = useTranslations("public.property");
   const ready = useClientReady();
   const [pending, startTransition] = useTransition();
   const applied = parsePublicFilters(new URLSearchParams(query));
@@ -101,7 +106,7 @@ function SearchForm({
     handleSubmit,
     formState: { errors },
   } = useForm<FilterValues>({
-    resolver: zodResolver(filterSchema),
+    resolver: zodResolver(filterSchema(t)),
     defaultValues: {
       purpose: applied.purpose ?? "sale",
       location: applied.location ?? "",
@@ -148,7 +153,7 @@ function SearchForm({
       onSubmit={submit}
       noValidate
       aria-busy={pending}
-      aria-label={home ? "Find a property" : "Filter properties"}
+      aria-label={home ? t("find") : t("filter")}
       className={home ? "home-search-form" : "listing-search-form"}
     >
       <fieldset
@@ -161,11 +166,11 @@ function SearchForm({
             !home && "listing-search-purpose",
           )}
         >
-          <legend className="sr-only">Purpose</legend>
+          <legend className="sr-only">{t("purpose")}</legend>
           {(
             [
-              ["sale", "Buy"],
-              ["rent", "Rent"],
+              ["sale", t("buy")],
+              ["rent", t("rent")],
             ] as const
           ).map(([value, label]) => (
             <label key={value} className="relative cursor-pointer">
@@ -191,8 +196,8 @@ function SearchForm({
         >
           <TextField
             id={`${id}-location`}
-            label="Location"
-            placeholder="City or community"
+            label={t("location")}
+            placeholder={t("city")}
             autoComplete="off"
             {...register("location")}
             error={errors.location?.message}
@@ -200,16 +205,16 @@ function SearchForm({
           />
           <SelectField
             id={`${id}-type`}
-            label="Property type"
+            label={t("type")}
             fieldClassName={home ? undefined : "listing-search-type"}
             {...register("type")}
             error={errors.type?.message}
             className="w-full [&_select]:min-h-12 [&_select]:bg-card"
           >
-            <NativeSelectOption value="">Any type</NativeSelectOption>
+            <NativeSelectOption value="">{t("anyType")}</NativeSelectOption>
             {propertyTypes.map((type) => (
               <NativeSelectOption key={type} value={type}>
-                {type.charAt(0).toUpperCase() + type.slice(1)}
+                {p(type)}
               </NativeSelectOption>
             ))}
           </SelectField>
@@ -227,24 +232,24 @@ function SearchForm({
               id={`${id}-budget-heading`}
               className={home ? "home-budget-heading" : "sr-only"}
             >
-              Budget (AED)
+              {t("budget")}
             </p>
             <TextField
               id={`${id}-min-price`}
-              label="Min. price (AED)"
+              label={t("minAed")}
               fieldClassName={home ? "[&>label]:sr-only" : undefined}
               inputMode="decimal"
-              placeholder={home ? "Min. price" : "No minimum"}
+              placeholder={home ? t("min") : t("noMin")}
               {...register("minPrice")}
               error={errors.minPrice?.message}
               aria-describedby={`${id}-budget-note`}
             />
             <TextField
               id={`${id}-max-price`}
-              label="Max. price (AED)"
+              label={t("maxAed")}
               fieldClassName={home ? "[&>label]:sr-only" : undefined}
               inputMode="decimal"
-              placeholder={home ? "Max. price" : "No maximum"}
+              placeholder={home ? t("max") : t("noMax")}
               {...register("maxPrice")}
               error={errors.maxPrice?.message}
               aria-describedby={`${id}-budget-note`}
@@ -253,25 +258,25 @@ function SearchForm({
           {!home && (
             <SelectField
               id={`${id}-bedrooms`}
-              label="Minimum bedrooms"
+              label={t("minBeds")}
               fieldClassName="listing-search-bedrooms"
               {...register("minBedrooms")}
               error={errors.minBedrooms?.message}
               className="w-full [&_select]:min-h-12 [&_select]:bg-card"
             >
-              <NativeSelectOption value="">Any bedrooms</NativeSelectOption>
-              <NativeSelectOption value="0">Studio and up</NativeSelectOption>
+              <NativeSelectOption value="">{t("anyBeds")}</NativeSelectOption>
+              <NativeSelectOption value="0">{t("studio")}</NativeSelectOption>
               {Array.from({ length: 20 }, (_, i) => (
                 <NativeSelectOption key={i + 1} value={String(i + 1)}>
-                  {i + 1}+ {i === 0 ? "bedroom" : "bedrooms"}
+                  {t("beds", { count: i + 1 })}
                 </NativeSelectOption>
               ))}
             </SelectField>
           )}
           <SubmitButton
             pending={pending}
-            pendingLabel="Searching…"
-            label={home ? "Search properties" : "Apply filters"}
+            pendingLabel={t("searching")}
+            label={home ? t("search") : t("apply")}
             className={
               home
                 ? "min-h-12 self-start sm:mt-[26px]"
@@ -281,12 +286,8 @@ function SearchForm({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
           <p id={`${id}-budget-note`}>
-            Buy prices are total. Rent prices are per year.
-            {!home && (
-              <span className="mt-1 block">
-                Choose Buy or Rent, then apply filters to update the results.
-              </span>
-            )}
+            {t("budgetHelp")}
+            {!home && <span className="mt-1 block">{t("chooseHelp")}</span>}
           </p>
           {!home && (
             <Link
@@ -294,7 +295,7 @@ function SearchForm({
               onClick={query === "purpose=sale" ? onApplied : undefined}
               className={buttonVariants({ variant: "outline" })}
             >
-              Clear all filters
+              {t("clear")}
               <NavigationPending />
             </Link>
           )}
@@ -311,6 +312,7 @@ export function PropertyFilters({
   query?: string;
   home?: boolean;
 }) {
+  const t = useTranslations("public.propertyFilters");
   const [open, setOpen] = useState(false);
   const previousQuery = useRef(query);
   const closeFilters = useCallback(() => setOpen(false), []);
@@ -342,14 +344,12 @@ export function PropertyFilters({
               />
             }
           >
-            Filters
+            {t("filters")}
           </SheetTrigger>
           <SheetContent className="w-full! max-w-md! overflow-y-auto px-5 pb-6">
             <SheetHeader className="px-0 pt-7 pe-10">
-              <SheetTitle>Filter properties</SheetTitle>
-              <SheetDescription>
-                Find a home that fits your next chapter.
-              </SheetDescription>
+              <SheetTitle>{t("filter")}</SheetTitle>
+              <SheetDescription>{t("filterHelp")}</SheetDescription>
             </SheetHeader>
             <SearchForm
               key={query}
@@ -365,6 +365,7 @@ export function PropertyFilters({
 }
 
 export function PropertySort({ query }: { query: string }) {
+  const t = useTranslations("public.propertyFilters");
   const router = useRouter();
   const ready = useClientReady();
   const [pending, startTransition] = useTransition();
@@ -373,7 +374,7 @@ export function PropertySort({ query }: { query: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3" aria-busy={pending}>
       <label htmlFor="property-sort" className="text-sm text-muted-foreground">
-        Sort by
+        {t("sort")}
       </label>
       <NativeSelect
         id="property-sort"
@@ -390,12 +391,12 @@ export function PropertySort({ query }: { query: string }) {
           startTransition(() => router.push(`/properties?${next}`));
         }}
       >
-        <NativeSelectOption value="newest">Newest first</NativeSelectOption>
+        <NativeSelectOption value="newest">{t("newest")}</NativeSelectOption>
         <NativeSelectOption value="price_asc">
-          Price: low to high
+          {t("lowHigh")}
         </NativeSelectOption>
         <NativeSelectOption value="price_desc">
-          Price: high to low
+          {t("highLow")}
         </NativeSelectOption>
       </NativeSelect>
       <span
@@ -405,7 +406,7 @@ export function PropertySort({ query }: { query: string }) {
         {pending && (
           <>
             <Spinner className="size-5" />
-            Sorting…
+            {t("sorting")}
           </>
         )}
       </span>

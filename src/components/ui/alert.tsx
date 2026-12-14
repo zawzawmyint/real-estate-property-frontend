@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 // Used exports from https://ui.shadcn.com/r/styles/base-nova/alert.json,
 // adapted to the agency's existing semantic tokens.
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border p-4 text-left text-sm has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-lg border p-4 text-start text-sm has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

@@ -81,7 +81,7 @@ Excluded:
 - `src/features/properties/crm/property-inventory-results.tsx`: async server fetch and existing 401 handling; pass result/filter props to PropertyInventory.
 - `src/features/properties/crm/property-inventory.tsx`: retain result table, counts, empty state and pagination; move filters out.
 - `src/features/properties/shared/property-loading.tsx`: add an accessible inventory skeleton alongside the existing public cards skeleton.
-- `src/app/(staff)/crm/properties/page.tsx`: session/filter orchestration, heading, filters and keyed Suspense boundary; do not await the inventory request above the boundary.
+- `src/app/[locale]/(staff)/crm/properties/page.tsx`: session/filter orchestration, heading, filters and keyed Suspense boundary; do not await the inventory request above the boundary.
 - Existing public listings and create/edit routes retain their contracts; no new composer is introduced.
 
 All callers and tests use concrete owning modules, and the obsolete `api.ts` has been removed. Keep modules acyclic: types are independent; queries/mutations depend on request/types; actions depend on server auth/mutations; client UI imports action references and browser queries, never server-only mutation transport.

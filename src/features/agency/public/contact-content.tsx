@@ -1,4 +1,7 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { editorialLanguage } from "./editorial-language";
+import { getLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { AgencyInquiryCard } from "@/features/leads/public/agency-inquiry-card";
@@ -10,9 +13,10 @@ import { ContactIllustration } from "./contact-illustration";
 import { ContactIntroduction } from "./contact-introduction";
 
 export async function ContactContent() {
+  const t = await getTranslations("public.contact");
   let agency: PublicAgency | null;
   try {
-    agency = await getPublicAgency();
+    agency = await getPublicAgency(await getLocale());
   } catch {
     agency = null;
   }
@@ -36,31 +40,31 @@ export async function ContactContent() {
               id="direct-contact-heading"
               className="display-heading text-2xl"
             >
-              A conversation starts here.
+              {t("starts")}
             </h2>
             <dl className="mt-4 space-y-4 text-sm leading-7">
               {phone && (
                 <div>
-                  <dt className="text-white/75">Call the agency</dt>
+                  <dt className="text-white/75">{t("call")}</dt>
                   <dd>
                     <a
                       href={phone}
                       className="inline-flex min-h-11 items-center break-all underline underline-offset-4"
                     >
-                      {agency.phone}
+                      <bdi dir="ltr">{agency.phone}</bdi>
                     </a>
                   </dd>
                 </div>
               )}
               {email && (
                 <div>
-                  <dt className="text-white/75">Email the agency</dt>
+                  <dt className="text-white/75">{t("email")}</dt>
                   <dd>
                     <a
                       href={email}
                       className="inline-flex min-h-11 items-center break-all underline underline-offset-4"
                     >
-                      {agency.email}
+                      <bdi dir="ltr">{agency.email}</bdi>
                     </a>
                   </dd>
                 </div>
@@ -71,25 +75,24 @@ export async function ContactContent() {
       </ContactIntroduction>
       <div className="agency-contact-form">
         <nav
-          aria-label="Breadcrumb"
+          aria-label={t("breadcrumb")}
           className="mb-9 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
         >
           <Link
             href="/"
             className="inline-flex min-h-11 items-center hover:text-primary"
           >
-            Home
+            {t("home")}
           </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="text-primary">
-            Contact
+            {t("contact")}
           </span>
         </nav>
         {agency === null ? (
           <Alert className="mb-7">
             <AlertDescription>
-              Agency contact details are temporarily unavailable. You can still
-              send an enquiry using the form below.
+              {t("unavailable")}
               <div>
                 <AgencyRetry />
               </div>
@@ -97,12 +100,10 @@ export async function ContactContent() {
           </Alert>
         ) : agency.isDemo ? (
           <p className="mb-6 text-sm leading-6 text-muted-foreground">
-            <span className="font-medium text-primary">Demo agency.</span> This
-            is a demonstration website.{" "}
-            {hasDirectContact || hasOffice
-              ? "Contact information is sample content."
-              : "Public phone, email and office details have not been published."}{" "}
-            Use sample contact details when trying the enquiry form.
+            <span className="font-medium text-primary">{t("demo")}</span>{" "}
+            {t("demoSite")}{" "}
+            {hasDirectContact || hasOffice ? t("sample") : t("notPublished")}{" "}
+            {t("sampleHelp")}
           </p>
         ) : null}
         <AgencyInquiryCard
@@ -121,20 +122,28 @@ export async function ContactContent() {
           >
             <h2 id="office-heading" className="display-heading text-2xl">
               {agency.address
-                ? "Visit our office"
+                ? t("visit")
                 : agency.officeHours.length
-                  ? "Office hours"
-                  : "Office location"}
+                  ? t("hours")
+                  : t("location")}
             </h2>
             {agency.address && (
-              <p className="mt-3 whitespace-pre-line">{agency.address}</p>
+              <p
+                {...editorialLanguage(agency.resolvedLanguages?.address)}
+                className="mt-3 whitespace-pre-line"
+              >
+                {agency.address}
+              </p>
             )}
             {agency.officeHours.length > 0 && (
               <div className="mt-4">
                 <p className="text-xs text-white/75">
-                  Dubai time · {agency.timeZone}
+                  {t("dubai", { zone: agency.timeZone })}
                 </p>
-                <dl className="mt-3 space-y-2">
+                <dl
+                  {...editorialLanguage(agency.resolvedLanguages?.officeHours)}
+                  className="mt-3 space-y-2"
+                >
                   {agency.officeHours.map((entry) => (
                     <div
                       key={entry.days}
@@ -158,7 +167,7 @@ export async function ContactContent() {
                   className: "mt-5",
                 })}
               >
-                Open map <span className="sr-only">(opens in a new tab)</span>
+                {t("map")} <span className="sr-only">{t("newTab")}</span>
                 <span aria-hidden="true" className="ms-2">
                   ↗
                 </span>
@@ -174,8 +183,8 @@ export async function ContactContent() {
             className: "mt-6",
           })}
         >
-          Meet our agents{" "}
-          <span aria-hidden="true" className="ms-3">
+          {t("agents")}{" "}
+          <span aria-hidden="true" className="ms-3 cn-rtl-flip">
             →
           </span>
         </Link>

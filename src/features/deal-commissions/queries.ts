@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/api/transport";
 import { dealApiPath, lookupSchema, requestDeal } from "./request";
 import type { DealByLead, DealDetail } from "./types";
+import { propertyContent } from "@/features/properties/shared/property-content";
 import { requestProperty } from "@/features/properties/data/request";
 import type {
   PropertyList,
@@ -36,6 +37,7 @@ export async function getCommissionProperties(
   query: string,
   page: number,
   signal: AbortSignal,
+  locale: "en" | "ar",
 ) {
   const params = new URLSearchParams({ page: String(page), pageSize: "12" });
   if (query.trim()) params.set("q", query.trim());
@@ -45,10 +47,13 @@ export async function getCommissionProperties(
   );
   return {
     ...result,
-    items: result.items.map((item) => ({
-      id: item.id,
-      name: item.title,
-      purpose: item.purpose,
-    })),
+    items: result.items.map((item) => {
+      const { text, lang, dir } = propertyContent(
+        item.title,
+        item.titleAr,
+        locale,
+      );
+      return { id: item.id, name: text, purpose: item.purpose, lang, dir };
+    }),
   };
 }

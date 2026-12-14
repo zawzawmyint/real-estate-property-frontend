@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,7 @@ import {
   isValidPropertyPhoto,
   propertyPhotoMimeTypes,
 } from "../data/photo-input";
+import { propertyContent } from "../shared/property-content";
 import { PropertyImage } from "../shared/property-image";
 
 export function PropertyPhotos({
@@ -32,7 +35,9 @@ export function PropertyPhotos({
   onBusyChange: (busy: boolean) => void;
   validationError?: string;
 }) {
+  const title = propertyContent(property.title, property.titleAr, useLocale());
   const guard = useRef(false);
+  const t = useTranslations("public.propertyPhotos");
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState("");
@@ -40,6 +45,7 @@ export function PropertyPhotos({
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
   const locked = disabled || busy || needsRefresh;
+  useLocaleNavigationGuard({ pending: busy, uncertain: needsRefresh });
 
   async function action(
     operation: () => Promise<PropertyActionResult<StaffProperty>>,
@@ -61,17 +67,15 @@ export function PropertyPhotos({
 
       onChange(await getProperty(property.id));
       setProgress(success);
-    } catch (error) {
-      setProgress("Photo action stopped.");
+    } catch {
+      setProgress(t("stopped"));
       try {
         onChange(await getProperty(property.id));
       } catch {
         setNeedsRefresh(true);
       }
 
-      setMessage(
-        `${error instanceof Error ? error.message : "The photo action failed."} The saved photo list has been checked where possible. Review it before retrying.`,
-      );
+      setMessage(t("failed"));
     } finally {
       guard.current = false;
       setBusy(false);
@@ -85,18 +89,16 @@ export function PropertyPhotos({
     guard.current = true;
     setBusy(true);
     onBusyChange(true);
-    setProgress("Refreshing saved photos…");
+    setProgress(t("refreshing"));
 
     try {
       onChange(await getProperty(property.id));
       setNeedsRefresh(false);
       setMessage("");
-      setProgress("Saved photos refreshed.");
+      setProgress(t("refreshed"));
     } catch {
-      setProgress("Photo refresh stopped.");
-      setMessage(
-        "The saved photo list is unavailable. Try refreshing again before uploading.",
-      );
+      setProgress(t("refreshStopped"));
+      setMessage(t("unavailable"));
     } finally {
       guard.current = false;
       setBusy(false);
@@ -110,14 +112,14 @@ export function PropertyPhotos({
     const selected = Array.from(files);
 
     if (property.photos.length + selected.length > 12) {
-      setMessage("A property can have up to 12 photos. Select fewer files.");
+      setMessage(t("limit"));
       return;
     }
 
     const invalid = selected.find((file) => !isValidPropertyPhoto(file));
 
     if (invalid) {
-      setMessage("Use JPEG, PNG or WebP images up to 5 MiB each.");
+      setMessage(t("fileType"));
 
       if (input.current) input.current.value = "";
 
@@ -135,7 +137,9 @@ export function PropertyPhotos({
 
         if (!file) continue;
 
-        setProgress(`Uploading photo ${index + 1} of ${selected.length}…`);
+        setProgress(
+          t("uploading", { number: index + 1, total: selected.length }),
+        );
 
         const result = await uploadPropertyPhoto(property.id, file);
 
@@ -144,11 +148,9 @@ export function PropertyPhotos({
         onChange(await getProperty(property.id));
       }
 
-      setProgress(
-        `${selected.length} photo${selected.length === 1 ? "" : "s"} uploaded.`,
-      );
-    } catch (error) {
-      setProgress("Upload stopped.");
+      setProgress(t("uploaded", { count: selected.length }));
+    } catch {
+      setProgress(t("uploadStopped"));
 
       try {
         onChange(await getProperty(property.id));
@@ -156,9 +158,7 @@ export function PropertyPhotos({
         setNeedsRefresh(true);
       }
 
-      setMessage(
-        `${error instanceof Error ? error.message : "Upload failed."} Further uploads stopped. Review the saved photos before choosing files again.`,
-      );
+      setMessage(t("uploadFailed"));
     } finally {
       if (input.current) input.current.value = "";
 
@@ -177,20 +177,18 @@ export function PropertyPhotos({
     ids.splice(destination, 0, id);
     void action(
       () => reorderPropertyPhotos(property.id, ids),
-      "Saving photo order…",
-      "Photo order saved.",
+      t("savingOrder"),
+      t("orderSaved"),
     );
   }
 
   return (
     <div className="space-y-5">
       <p className="text-sm leading-6 text-muted-foreground">
-        Listing photos are public, including draft photos by their direct URL.
-        Do not upload IDs, contracts or confidential documents. JPEG, PNG or
-        WebP, up to 5 MiB each; maximum 12 photos.
+        {t("publicNotice")}
       </p>
       <Field>
-        <FieldLabel htmlFor="property-photos">Add photos</FieldLabel>
+        <FieldLabel htmlFor="property-photos">{t("add")}</FieldLabel>
         <Input
           ref={input}
           id="property-photos"
@@ -214,8 +212,7 @@ export function PropertyPhotos({
         className="flex items-center gap-2 text-sm text-muted-foreground"
       >
         {busy && <Spinner className="size-5 shrink-0 text-primary" />}
-        {progress ||
-          `${property.photos.length} of 12 photos saved. The first photo is the cover.`}
+        {progress || t("progress", { count: property.photos.length })}
       </p>
       {message && (
         <Alert variant="destructive">
@@ -230,7 +227,7 @@ export function PropertyPhotos({
           aria-busy={busy}
           onClick={() => void refreshSavedPhotos()}
         >
-          Refresh saved photos
+          {t("refresh")}
         </Button>
       )}
       <ol className="grid gap-4 sm:grid-cols-2">
@@ -241,12 +238,12 @@ export function PropertyPhotos({
           >
             <PropertyImage
               photo={photo}
-              alt={`${property.title}, photo ${index + 1}`}
+              alt={t("photo", { title: title.text, number: index + 1 })}
               className="aspect-[4/3] w-full"
             />
             <div className="space-y-2 p-3">
               <p className="text-sm font-medium">
-                {index === 0 ? "Cover photo" : `Photo ${index + 1}`}
+                {index === 0 ? t("cover") : t("named", { number: index + 1 })}
               </p>
               <div className="flex flex-wrap gap-2">
                 {index > 0 && (
@@ -257,28 +254,28 @@ export function PropertyPhotos({
                     disabled={locked}
                     onClick={() => move(index, 0)}
                   >
-                    Set as cover
+                    {t("setCover")}
                   </Button>
                 )}
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  aria-label={`Move photo ${index + 1} earlier`}
+                  aria-label={t("moveEarlier", { number: index + 1 })}
                   disabled={locked || index === 0}
                   onClick={() => move(index, index - 1)}
                 >
-                  Earlier
+                  {t("earlier")}
                 </Button>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  aria-label={`Move photo ${index + 1} later`}
+                  aria-label={t("moveLater", { number: index + 1 })}
                   disabled={locked || index === property.photos.length - 1}
                   onClick={() => move(index, index + 1)}
                 >
-                  Later
+                  {t("later")}
                 </Button>
                 <Button
                   type="button"
@@ -292,13 +289,13 @@ export function PropertyPhotos({
                   onClick={() =>
                     void action(
                       () => removePropertyPhoto(property.id, photo.id),
-                      `Removing photo ${index + 1}…`,
-                      "Photo removed.",
+                      t("removing", { number: index + 1 }),
+                      t("removed"),
                     )
                   }
-                  aria-label={`Remove photo ${index + 1}`}
+                  aria-label={t("removeNamed", { number: index + 1 })}
                 >
-                  Remove
+                  {t("remove")}
                 </Button>
               </div>
             </div>
@@ -307,9 +304,7 @@ export function PropertyPhotos({
       </ol>
       {property.publishingState === "published" &&
         property.photos.length === 1 && (
-          <p className="text-sm text-muted-foreground">
-            Unpublish before removing the last photo.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("last")}</p>
         )}
     </div>
   );

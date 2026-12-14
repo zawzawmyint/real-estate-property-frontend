@@ -1,17 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { Link } from "@/i18n/navigation";
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PropertyFormSection } from "./property-form-section";
-import {
-  PropertyFormFields,
-  propertyFieldLabels,
-} from "./property-form-fields";
+import { PropertyFormFields, propertyFieldError } from "./property-form-fields";
 import { PropertyLifecycleControls } from "./property-lifecycle-controls";
 import { PropertyReadOnly } from "./property-read-only";
 import type { StaffRole } from "@/lib/auth/roles";
@@ -21,6 +20,7 @@ import {
   deleteProperty,
   updateProperty,
 } from "../data/actions";
+import { PropertyApiError } from "../data/request";
 import { getProperty } from "../data/queries";
 import {
   type PatchProperty,
@@ -32,6 +32,7 @@ import {
   propertyFormSchema,
   publishingRequirements,
   toPropertyInput,
+  toPropertyPatch,
   type PropertyFormValues,
 } from "../data/input";
 import { PropertyPhotos } from "./property-photos";
@@ -46,13 +47,16 @@ export function PropertyForm({
   role: StaffRole;
 }) {
   const router = useRouter();
+  const t = useTranslations("public.propertyForm");
+  const fields = useTranslations("public.propertyFields");
   const ready = useClientReady();
   const [property, setProperty] = useState(initialProperty);
   const [message, setMessage] = useState("");
   const [feedback, setFeedback] = useState("");
   const [photosBusy, setPhotosBusy] = useState(false);
-  const [actionLabel, setActionLabel] = useState("Saving…");
+  const [actionLabel, setActionLabel] = useState(t("saving"));
   const [uncertainCreate, setUncertainCreate] = useState(false);
+  const [unresolved, setUnresolved] = useState<"update" | "delete">();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [photosError, setPhotosError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -76,20 +80,48 @@ export function PropertyForm({
   } = form;
 
   const pending = isPending || isSubmitting || photosBusy;
+  useLocaleNavigationGuard({
+    dirty: isDirty,
+    pending,
+    uncertain: uncertainCreate || Boolean(unresolved),
+  });
   const archived = property?.publishingState === "archived";
   const readOnly = role === "agent";
 
-  function failed(error: PropertyActionError) {
-    setMessage(error.message);
+  function failed(
+    error: PropertyActionError,
+    operation: "update" | "delete" = "update",
+  ) {
+    const key =
+      error.code === "INVALID_ORIGIN"
+        ? "origin"
+        : error.status === 401
+          ? "session"
+          : error.status === 403
+            ? "forbidden"
+            : error.status === 404
+              ? "notFound"
+              : error.code === "VALIDATION_ERROR"
+                ? "backendValidation"
+                : "requestFailed";
+    const text = t(error.uncertain ? "actionUncertain" : key);
+    setMessage(
+      error.requestId
+        ? `${text} ${t("requestId", { id: error.requestId })}`
+        : text,
+    );
 
-    if (!property && error.uncertain) setUncertainCreate(true);
+    if (error.uncertain) {
+      if (property) setUnresolved(operation);
+      else setUncertainCreate(true);
+    }
 
-    for (const [name, messages] of Object.entries(error.fieldErrors ?? {})) {
+    for (const name of Object.keys(error.fieldErrors ?? {})) {
       const field = name === "priceFils" ? "price" : name;
 
-      if (field in propertyFieldLabels)
+      if (Object.hasOwn(propertyFormSchema.shape, field))
         setError(field as keyof PropertyFormValues, {
-          message: messages.join(" "),
+          message: "invalid",
         });
     }
   }
@@ -116,15 +148,18 @@ export function PropertyForm({
         Object.keys(requirements).length ||
         (intent.current === "publish" && property?.availability !== "available")
       ) {
-        for (const [key, error] of Object.entries(requirements)) {
-          if (key === "photos") setPhotosError(error);
-          else setError(key as keyof PropertyFormValues, { message: error });
+        for (const key of Object.keys(requirements)) {
+          if (key === "photos") setPhotosError(t("photosRequired"));
+          else
+            setError(key as keyof PropertyFormValues, {
+              message: "requiredToPublish",
+            });
         }
 
         setMessage(
           intent.current === "publish" && property?.availability !== "available"
-            ? "Set availability to Available before publishing."
-            : "Complete the highlighted fields and add a saved photo before publishing.",
+            ? t("availabilityRequired")
+            : t("publishRequired"),
         );
         guard.current = false;
         return;
@@ -135,11 +170,9 @@ export function PropertyForm({
       let navigating = false;
 
       try {
-        const input = toPropertyInput(values);
-
         if (property) {
           const result = await updateProperty(property.id, {
-            ...input,
+            ...toPropertyPatch(values, form.formState.defaultValues ?? {}),
             ...(intent.current === "publish"
               ? { publishingState: "published" }
               : {}),
@@ -152,12 +185,10 @@ export function PropertyForm({
 
           saved(
             result.data,
-            intent.current === "publish"
-              ? "Property published."
-              : "Changes saved.",
+            intent.current === "publish" ? t("published") : t("saved"),
           );
         } else {
-          const result = await createProperty(input);
+          const result = await createProperty(toPropertyInput(values));
 
           if (!result.ok) {
             failed(result.error);
@@ -170,12 +201,11 @@ export function PropertyForm({
           });
         }
       } catch {
-        // A dropped action response may follow a successful backend create.
-        if (!property) setUncertainCreate(true);
+        // A dropped action response may follow a committed write.
+        if (property) setUnresolved("update");
+        else setUncertainCreate(true);
 
-        setMessage(
-          "The saved property could not be confirmed. Check inventory before retrying.",
-        );
+        setMessage(t(property ? "actionUncertain" : "saveUncertain"));
       } finally {
         if (!navigating) guard.current = false;
       }
@@ -191,12 +221,15 @@ export function PropertyForm({
       pending ||
       readOnly ||
       archived ||
-      uncertainCreate
+      uncertainCreate ||
+      unresolved
     )
       return;
 
     guard.current = true;
-    setActionLabel(intent.current === "publish" ? "Publishing…" : "Saving…");
+    setActionLabel(
+      intent.current === "publish" ? t("publishing") : t("saving"),
+    );
     setMessage("");
     setFeedback("");
     setPhotosError("");
@@ -206,37 +239,39 @@ export function PropertyForm({
 
     // Preserve autofill and password-manager style native input changes.
     for (const key of Object.keys(
-      propertyFieldLabels,
+      propertyFormSchema.shape,
     ) as (keyof PropertyFormValues)[]) {
       if (key !== "featured")
-        form.setValue(key, String(fields.get(key) ?? "") as never);
+        form.setValue(key, String(fields.get(key) ?? "") as never, {
+          shouldDirty: true,
+        });
     }
 
-    form.setValue("featured", fields.get("featured") === "on");
+    form.setValue("featured", fields.get("featured") === "on", {
+      shouldDirty: true,
+    });
     await handleSubmit(save, () => {
       guard.current = false;
-      setMessage("Check the highlighted fields.");
+      setMessage(t("invalid"));
     })(event);
   }
 
   async function transitionProperty(patch: PatchProperty, text: string) {
-    if (!property || guard.current || pending) return;
+    if (!property || guard.current || pending || unresolved) return;
     if (isDirty) {
-      setMessage(
-        "Save your changes before changing publishing state or availability.",
-      );
+      setMessage(t("saveFirst"));
       return;
     }
 
     guard.current = true;
     setActionLabel(
       patch.publishingState === "archived"
-        ? "Archiving…"
+        ? t("archiving")
         : patch.publishingState === "draft"
           ? property.publishingState === "archived"
-            ? "Restoring to draft…"
-            : "Unpublishing…"
-          : "Saving availability…",
+            ? t("restoring")
+            : t("unpublishing")
+          : t("savingAvailability"),
     );
     setMessage("");
     setFeedback("");
@@ -251,9 +286,8 @@ export function PropertyForm({
 
         saved(result.data, text);
       } catch {
-        setMessage(
-          "The action could not be confirmed. Refresh the saved property before retrying.",
-        );
+        setUnresolved("update");
+        setMessage(t("actionUncertain"));
       } finally {
         guard.current = false;
       }
@@ -261,10 +295,10 @@ export function PropertyForm({
   }
 
   async function remove() {
-    if (!property || guard.current || pending) return;
+    if (!property || guard.current || pending || unresolved) return;
 
     guard.current = true;
-    setActionLabel("Deleting property…");
+    setActionLabel(t("deleting"));
     startTransition(async () => {
       try {
         const result = await deleteProperty(property.id);
@@ -272,12 +306,10 @@ export function PropertyForm({
         if (!result.ok) {
           setConfirmOpen(false);
           if (result.error.code === "DEAL_REFERENCE_EXISTS") {
-            setMessage(
-              "This property has deal history. Keep it archived to preserve those records.",
-            );
+            setMessage(t("deals"));
             return;
           }
-          failed(result.error);
+          failed(result.error, "delete");
           return;
         }
 
@@ -286,9 +318,8 @@ export function PropertyForm({
         });
       } catch {
         setConfirmOpen(false);
-        setMessage(
-          "The deletion could not be confirmed. Check inventory before retrying.",
-        );
+        setUnresolved("delete");
+        setMessage(t("deleteUncertain"));
       } finally {
         guard.current = false;
       }
@@ -315,8 +346,13 @@ export function PropertyForm({
                   {Object.keys(errors).map((key) => (
                     <li key={key}>
                       <a href={`#property-${key}`} className="underline">
-                        {propertyFieldLabels[key as keyof PropertyFormValues]}:{" "}
-                        {errors[key as keyof PropertyFormValues]?.message}
+                        {fields(key)}:{" "}
+                        {propertyFieldError(
+                          fields,
+                          t,
+                          key as keyof PropertyFormValues,
+                          errors[key as keyof PropertyFormValues]?.message,
+                        )}
                       </a>
                     </li>
                   ))}
@@ -335,39 +371,46 @@ export function PropertyForm({
         {uncertainCreate && (
           <Alert variant="destructive">
             <AlertDescription>
-              The save result is uncertain. Your entered values are preserved.{" "}
-              <Link href="/crm/properties" className="underline">
-                Check inventory
-              </Link>{" "}
-              before starting another property to avoid duplicates.
+              {t.rich("uncertain", {
+                link: (chunks) => (
+                  <Link href="/crm/properties" className="underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </AlertDescription>
           </Alert>
         )}
         {archived && (
           <Alert>
-            <AlertDescription>
-              This property is archived. Restore it to draft before editing or
-              adding photos.
-            </AlertDescription>
+            <AlertDescription>{t("archived")}</AlertDescription>
           </Alert>
         )}
         <PropertyFormFields
           form={form}
           pending={pending}
-          disabled={!ready || pending || Boolean(archived) || uncertainCreate}
+          disabled={
+            !ready ||
+            pending ||
+            Boolean(archived) ||
+            uncertainCreate ||
+            Boolean(unresolved)
+          }
         />
-        <PropertyFormSection title="Photos">
+        <PropertyFormSection title={t("photos")}>
           {property ? (
             <PropertyPhotos
               property={property}
               validationError={photosError}
-              disabled={!ready || pending || Boolean(archived)}
+              disabled={
+                !ready || pending || Boolean(archived) || Boolean(unresolved)
+              }
               onChange={setProperty}
               onBusyChange={setPhotosBusy}
             />
           ) : (
             <p className="text-sm text-muted-foreground">
-              Save your draft before adding photos.
+              {t("saveDraftFirst")}
             </p>
           )}
         </PropertyFormSection>
@@ -377,7 +420,7 @@ export function PropertyForm({
         role={role}
         pending={!ready || pending}
         pendingLabel={!ready || photosBusy ? undefined : actionLabel}
-        uncertainCreate={uncertainCreate}
+        mutationLocked={uncertainCreate || Boolean(unresolved)}
         confirmOpen={confirmOpen}
         onConfirmOpenChange={setConfirmOpen}
         onSaveIntent={() => {
@@ -392,19 +435,21 @@ export function PropertyForm({
           if (!property || guard.current || pending) return;
 
           guard.current = true;
-          setActionLabel("Reloading saved property…");
+          setActionLabel(t("reloading"));
           setMessage("");
           setFeedback("");
           startTransition(async () => {
             try {
-              saved(
-                await getProperty(property.id),
-                "Saved property refreshed.",
-              );
+              saved(await getProperty(property.id), t("refreshed"));
+              setUnresolved(undefined);
             } catch (error) {
-              setMessage(
-                error instanceof Error ? error.message : "Refresh failed.",
-              );
+              if (
+                unresolved === "delete" &&
+                error instanceof PropertyApiError &&
+                error.status === 404
+              ) {
+                startTransition(() => router.replace("/crm/properties"));
+              } else setMessage(t("refreshFailed"));
             } finally {
               guard.current = false;
             }

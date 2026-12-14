@@ -1,10 +1,13 @@
+import { normalizeNumericInput } from "@/i18n/numbers";
 import { z } from "zod";
 import { dubaiDate, validDate } from "@/features/viewings/data/calendar";
 
 const maximumFils = 1_000_000_000_000;
 
 function decimalUnits(value: string, maximum: number) {
-  const match = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  const match = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(
+    normalizeNumericInput(value).trim(),
+  );
   if (!match) return null;
   const units =
     Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
@@ -23,14 +26,49 @@ export function decimalLabel(units: number) {
   return `${Math.floor(units / 100)}.${String(units % 100).padStart(2, "0")}`;
 }
 
-export function formatAed(fils: string | number) {
+export function formatAed(fils: string | number, locale = "en") {
   const amount = BigInt(fils);
+  if (locale === "ar") {
+    const fraction = (amount % 100n).toString().padStart(2, "0");
+    return new Intl.NumberFormat("ar-AE", {
+      style: "currency",
+      currency: "AED",
+      numberingSystem: "latn",
+    })
+      .formatToParts(amount / 100n)
+      .map((part) => (part.type === "fraction" ? fraction : part.value))
+      .join("");
+  }
   return `AED ${(amount / 100n).toLocaleString("en-GB")}.${String(amount % 100n).padStart(2, "0")}`;
+}
+
+export function formatShare(bps: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    numberingSystem: "latn",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(bps / 10000);
 }
 
 export function splitCommission(fils: number, bps: number) {
   const agent = Number((BigInt(fils) * BigInt(bps) + 5000n) / 10000n);
   return { agent, agency: fils - agent };
+}
+
+export function formatCommissionDate(
+  value: string,
+  locale: string,
+  recorded = false,
+) {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", {
+    calendar: "gregory",
+    numberingSystem: "latn",
+    timeZone: "Asia/Dubai",
+    ...(recorded
+      ? { dateStyle: "medium", timeStyle: "short" }
+      : { day: "numeric", month: "short", year: "numeric" }),
+  }).format(new Date(value));
 }
 
 export function validCommissionDate(value: string) {
@@ -64,7 +102,11 @@ const date = z
 const money = z.number().int().min(1).max(maximumFils);
 const submissionId = z.uuid();
 const version = z.number().int().min(1).max(2_147_483_647);
-const reason = z.string().trim().min(1, "Enter a reason.").max(500);
+const reason = z
+  .string()
+  .trim()
+  .min(1, "Enter a reason.")
+  .max(500, "Enter up to 500 characters.");
 const versioned = { submissionId, expectedVersion: version };
 const terms = {
   propertyId: z.uuid(),
@@ -135,7 +177,7 @@ export const termsFieldsSchema = z
         (value) => staffIdSchema.safeParse(value).success,
         "Choose an agent.",
       ),
-    purpose: z.enum(["sale", "rent"]),
+    purpose: z.enum(["sale", "rent"], { error: "Choose a deal purpose." }),
     dealValue: moneyText,
     closedOn: date,
     commission: moneyText,
@@ -145,7 +187,7 @@ export const termsFieldsSchema = z
         (value) => shareBps(value) !== null,
         "Enter a percentage from 0.01 to 100.",
       ),
-    reason: z.string().max(500),
+    reason: z.string().max(500, "Enter up to 500 characters."),
   })
   .refine(
     (values) => {
@@ -164,7 +206,7 @@ export const termsFieldsSchema = z
 export const entryFieldsSchema = z.object({
   amount: moneyText,
   occurredOn: date,
-  reference: z.string().max(120),
-  note: z.string().max(500),
+  reference: z.string().max(120, "Enter up to 120 characters."),
+  note: z.string().max(500, "Enter up to 500 characters."),
 });
 export const reasonFieldsSchema = z.object({ reason });

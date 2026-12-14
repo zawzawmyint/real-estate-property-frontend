@@ -1,3 +1,4 @@
+import { useCrmCopy } from "@/i18n/crm-copy";
 import { StatusBadge } from "@/components/crm/status-badge";
 import type { LeadDetail } from "@/features/leads/data/types";
 import type { Task } from "../data/types";
@@ -13,9 +14,12 @@ export function taskEligibility(
 }
 
 export function TaskDate({ value }: { value: string }) {
+  const copy = useCrmCopy();
   return (
     <time dateTime={value}>
-      {new Intl.DateTimeFormat("en-GB", {
+      {new Intl.DateTimeFormat(copy.locale === "ar" ? "ar-AE" : "en-GB", {
+        calendar: "gregory",
+        numberingSystem: "latn",
         timeZone: "Asia/Dubai",
         day: "numeric",
         month: "short",
@@ -34,6 +38,7 @@ export function TaskState({
   task: Task;
   variant?: "default" | "workspace";
 }) {
+  const copy = useCrmCopy();
   if (variant === "workspace")
     return (
       <StatusBadge
@@ -46,12 +51,12 @@ export function TaskState({
         }
       >
         {task.isOverdue
-          ? "Open · Overdue"
+          ? copy("Open · Overdue")
           : task.status === "open"
-            ? "Open"
+            ? copy("Open")
             : task.status === "completed"
-              ? "Completed"
-              : "Cancelled"}
+              ? copy("Completed")
+              : copy("Cancelled")}
       </StatusBadge>
     );
   return (
@@ -59,12 +64,12 @@ export function TaskState({
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${task.isOverdue ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
     >
       {task.isOverdue
-        ? "Overdue"
+        ? copy("Overdue")
         : task.status === "open"
-          ? "Open"
+          ? copy("Open")
           : task.status === "completed"
-            ? "Completed"
-            : "Cancelled"}
+            ? copy("Completed")
+            : copy("Cancelled")}
     </span>
   );
 }

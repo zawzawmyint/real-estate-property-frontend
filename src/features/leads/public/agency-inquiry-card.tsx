@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,11 +26,18 @@ import { useClientReady } from "@/lib/use-client-ready";
 import {
   agencyInquiryFormSchema,
   type AgencyInquiryValues,
+  type AgencyInquiryFormInput,
 } from "../data/input";
 import { sendAgencyInquiry } from "../data/actions";
 import { receiptAfterFailure } from "../data/submissions";
 
-const initialValues = { name: "", phone: "", email: "", message: "" };
+const initialValues: AgencyInquiryFormInput = {
+  name: "",
+  phone: "",
+  email: "",
+  purpose: "",
+  message: "",
+};
 
 export function AgencyInquiryCard({
   isDemo = null,
@@ -40,6 +49,7 @@ export function AgencyInquiryCard({
   presentation?: "contact" | "directory";
 }) {
   const ready = useClientReady();
+  const t = useTranslations("public.agencyInquiry");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -53,16 +63,21 @@ export function AgencyInquiryCard({
   >(undefined);
   const summary = useRef<HTMLDivElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
-  const form = useForm<AgencyInquiryValues>({
+  const form = useForm<AgencyInquiryFormInput, unknown, AgencyInquiryValues>({
     resolver: zodResolver(agencyInquiryFormSchema),
     shouldFocusError: false,
     defaultValues: initialValues,
   });
   const {
     register,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = form;
   const busy = pending || isSubmitting;
+  useLocaleNavigationGuard({
+    dirty: isDirty && !success,
+    pending: busy,
+    uncertain,
+  });
   const directory = presentation === "directory";
 
   useEffect(() => {
@@ -107,26 +122,25 @@ export function AgencyInquiryCard({
         );
         if (uncertain || result.error.uncertain) {
           setUncertain(true);
+          setMessage(t("uncertain"));
+        } else
           setMessage(
-            "We could not confirm whether your enquiry was saved. Your details are preserved. Retry the same enquiry to safely confirm its receipt.",
+            result.error.requestId
+              ? t("failed") +
+                  " " +
+                  t("requestId", { id: result.error.requestId })
+              : t(result.error.uncertain ? "uncertain" : "failed"),
           );
-        } else setMessage(result.error.message);
         if (result.error.status === 429) {
           const seconds = result.error.retryAfter || 900;
           setRetryAt(Date.now() + seconds * 1000);
           setRetrySeconds(seconds);
-          setMessage(
-            uncertain
-              ? "The earlier enquiry may already be saved. Please wait before retrying the same enquiry; your details are preserved."
-              : "You have reached the enquiry limit. Please wait before trying again; your details are preserved.",
-          );
+          setMessage(uncertain ? t("uncertainLimit") : t("limit"));
         }
         requestAnimationFrame(() => summary.current?.focus());
       } catch {
         setUncertain(true);
-        setMessage(
-          "We could not confirm whether your enquiry was saved. Your details are preserved. Retry the same enquiry to safely confirm its receipt.",
-        );
+        setMessage(t("uncertain"));
         requestAnimationFrame(() => summary.current?.focus());
       } finally {
         guard.current = false;
@@ -169,27 +183,22 @@ export function AgencyInquiryCard({
               : "display-heading max-w-xl text-4xl leading-tight sm:text-5xl"
           }
         >
-          {directory ? "Enquiry with our agency." : "Send a property enquiry"}
+          {directory ? t("directory") : t("contact")}
         </h2>
         <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-          {directory
-            ? "Tell us what you’re looking for. You don’t need a particular property in mind."
-            : "Tell us a little about your next move so we can understand what you’re looking for."}
+          {directory ? t("directoryHelp") : t("contactHelp")}
         </p>
         {isDemo === null && (
           <p
             id="agency-mode-notice"
             className="mt-4 rounded-lg border border-border bg-background px-4 py-3 text-sm leading-6 text-muted-foreground"
           >
-            Agency details and demo status could not be confirmed. Try loading
-            the agency details again before sharing personal contact
-            information. If you are testing a demonstration, use fictional
-            details.
+            {t("unverified")}
           </p>
         )}
         {isDemo && showDemoNotice && (
           <p className="mt-4 rounded-lg border border-border bg-background px-4 py-3 text-xs leading-6 text-muted-foreground">
-            This is a demonstration. Please use fictional contact details.
+            {t("demo")}
           </p>
         )}
       </div>
@@ -206,22 +215,20 @@ export function AgencyInquiryCard({
           >
             ✓
           </span>
-          <h3 className="display-heading text-2xl">
-            Your enquiry has been received.
-          </h3>
+          <h3 className="display-heading text-2xl">{t("received")}</h3>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
             {isDemo
-              ? "Your demo enquiry has been saved. No real agent will contact you."
+              ? t("demoReceived")
               : isDemo === false
-                ? "Our team will follow up using the details you provided."
-                : "Your enquiry has been saved. Agency details are still unavailable, so follow-up cannot be confirmed."}
+                ? t("liveReceived")
+                : t("unknownReceived")}
           </p>
           <Button
             variant="outline"
             className="mt-6 bg-card"
             onClick={beginAnother}
           >
-            Send another enquiry
+            {t("another")}
           </Button>
         </div>
       ) : (
@@ -240,7 +247,9 @@ export function AgencyInquiryCard({
             }
             const data = new FormData(event.currentTarget);
             for (const key of ["name", "phone", "email", "message"] as const)
-              form.setValue(key, String(data.get(key) || ""));
+              form.setValue(key, String(data.get(key) || ""), {
+                shouldDirty: true,
+              });
             form.setValue(
               "purpose",
               String(
@@ -249,7 +258,7 @@ export function AgencyInquiryCard({
             );
             await form.handleSubmit(save, () => {
               guard.current = false;
-              setMessage("Check the highlighted fields.");
+              setMessage(t("invalid"));
               requestAnimationFrame(() => summary.current?.focus());
             })(event);
           }}
@@ -265,13 +274,13 @@ export function AgencyInquiryCard({
                   {message}
                   {Object.keys(errors).length > 0 && (
                     <ul className="mt-2 list-inside list-disc">
-                      {Object.entries(errors).map(([key, error]) => (
+                      {Object.entries(errors).map(([key]) => (
                         <li key={key}>
                           <a
                             href={`#agency-${key}`}
                             className="underline underline-offset-4"
                           >
-                            {error.message}
+                            {t(`${key}Error`)}
                           </a>
                         </li>
                       ))}
@@ -283,24 +292,29 @@ export function AgencyInquiryCard({
           )}
           {retrySeconds > 0 && (
             <p role="status" className="text-sm text-primary">
-              You can try again in {Math.floor(retrySeconds / 60)}:
-              {String(retrySeconds % 60).padStart(2, "0")}.
+              {t("retryIn", {
+                time:
+                  Math.floor(retrySeconds / 60) +
+                  ":" +
+                  String(retrySeconds % 60).padStart(2, "0"),
+              })}
             </p>
           )}
           <fieldset
             disabled={!ready || busy || uncertain}
             className={directory ? "min-w-0 space-y-4" : "min-w-0 space-y-5"}
           >
-            <legend className="sr-only">Enquiry details</legend>
+            <legend className="sr-only">{t("details")}</legend>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <TextField
                 id="agency-name"
-                label="Full name"
+                label={t("name")}
                 {...register("name")}
                 autoComplete="name"
+                dir="auto"
                 required
                 maxLength={120}
-                error={errors.name?.message}
+                error={errors.name ? t("nameError") : undefined}
               />
               {directory ? (
                 <fieldset
@@ -311,13 +325,13 @@ export function AgencyInquiryCard({
                   aria-invalid={Boolean(errors.purpose)}
                 >
                   <legend className="mb-2 text-sm font-semibold">
-                    I&apos;m looking to
+                    {t("purpose")}
                   </legend>
                   <div className="flex flex-wrap gap-x-6 gap-y-1">
                     {(
                       [
-                        ["sale", "Buy"],
-                        ["rent", "Rent"],
+                        ["sale", t("buy")],
+                        ["rent", t("rent")],
                       ] as const
                     ).map(([value, label]) => (
                       <label
@@ -349,65 +363,65 @@ export function AgencyInquiryCard({
                     ))}
                   </div>
                   <FieldError id="agency-purpose-error">
-                    {errors.purpose?.message}
+                    {errors.purpose ? t("purposeError") : undefined}
                   </FieldError>
                 </fieldset>
               ) : (
                 <SelectField
                   id="agency-purpose"
-                  label="I'm looking to"
+                  label={t("purpose")}
                   {...register("purpose")}
                   defaultValue=""
                   required
-                  error={errors.purpose?.message}
+                  error={errors.purpose ? t("purposeError") : undefined}
                 >
                   <option value="" disabled>
-                    Select buy or rent
+                    {t("choose")}
                   </option>
-                  <option value="sale">Buy a property</option>
-                  <option value="rent">Rent a property</option>
+                  <option value="sale">{t("buyProperty")}</option>
+                  <option value="rent">{t("rentProperty")}</option>
                 </SelectField>
               )}
             </div>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <TextField
                 id="agency-phone"
-                label="Phone"
-                help="Use a UAE local number, or include + or 00 and the country code for other countries."
+                label={t("phone")}
+                help={t("phoneHelp")}
                 type="tel"
+                dir="ltr"
                 {...register("phone")}
                 autoComplete="tel"
                 aria-describedby="agency-contact-help"
-                error={errors.phone?.message}
+                error={errors.phone ? t("phoneError") : undefined}
               />
               <TextField
                 id="agency-email"
-                label="Email"
+                label={t("email")}
                 type="email"
+                dir="ltr"
                 {...register("email")}
                 autoComplete="email"
                 maxLength={254}
                 aria-describedby="agency-contact-help"
-                error={errors.email?.message}
+                error={errors.email ? t("emailError") : undefined}
               />
             </div>
             <p
               id="agency-contact-help"
               className="text-xs leading-6 text-muted-foreground"
             >
-              {isDemo === null
-                ? "Enter a phone number or email to submit your enquiry."
-                : "Enter a phone number or email so we can reply."}
+              {isDemo === null ? t("contactRequired") : t("replyHelp")}
             </p>
             <TextareaField
               id="agency-message"
-              label="Message"
+              label={t("message")}
               {...register("message")}
               rows={3}
               required
               maxLength={2000}
-              placeholder="Tell us about the home, neighbourhood or next step you have in mind."
-              error={errors.message?.message}
+              placeholder={t("placeholder")}
+              error={errors.message ? t("messageError") : undefined}
             />
           </fieldset>
           <div
@@ -424,17 +438,13 @@ export function AgencyInquiryCard({
                   : "max-w-xl text-xs leading-6 text-muted-foreground"
               }
             >
-              {isDemo === null
-                ? "Submitting this form records the contact details and message you enter. Share only the information needed for your enquiry."
-                : "Your details will be used to respond to this property enquiry."}
-              {isDemo
-                ? " Demonstration messages are recorded for this demo only."
-                : ""}
+              {isDemo === null ? t("privacy") : t("responsePrivacy")}
+              {isDemo ? t("demoPrivacy") : ""}
             </p>
             <SubmitButton
               pending={busy}
-              label={uncertain ? "Retry same enquiry" : "Send enquiry"}
-              pendingLabel="Sending enquiry…"
+              label={uncertain ? t("retry") : t("submit")}
+              pendingLabel={t("sending")}
               disabled={!ready || retrySeconds > 0}
               className={
                 directory
@@ -449,7 +459,7 @@ export function AgencyInquiryCard({
                 className="w-full sm:col-span-full"
                 onClick={() => setEditConfirmation(true)}
               >
-                Edit as a new enquiry
+                {t("edit")}
               </Button>
             )}
           </div>
@@ -458,19 +468,15 @@ export function AgencyInquiryCard({
       <Dialog open={editConfirmation} onOpenChange={setEditConfirmation}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Start a different enquiry?</DialogTitle>
-            <DialogDescription>
-              Your earlier enquiry may already be saved. Sending edited details
-              will create a separate enquiry. Retry the same enquiry if you only
-              want to confirm its receipt.
-            </DialogDescription>
+            <DialogTitle>{t("newTitle")}</DialogTitle>
+            <DialogDescription>{t("newHelp")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setEditConfirmation(false)}
             >
-              Keep original enquiry
+              {t("keep")}
             </Button>
             <Button
               onClick={() => {
@@ -483,7 +489,7 @@ export function AgencyInquiryCard({
                 );
               }}
             >
-              Edit as new enquiry
+              {t("editConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

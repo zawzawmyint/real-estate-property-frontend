@@ -1,3 +1,15 @@
+import { createCrmCopy } from "@/i18n/crm-copy";
+import {
+  propertyTypes,
+  propertyPurposes,
+  publishingStates,
+  availabilityStates,
+} from "@/features/properties/data/input";
+import {
+  stages,
+  sourceLabels,
+  temperatures,
+} from "@/features/leads/data/input";
 import { z } from "zod";
 import { formatArea } from "@/features/properties/data/filters";
 import type { operations } from "@/lib/api/generated/record-audit-log";
@@ -161,32 +173,50 @@ export function targetHref(
     : null;
 }
 
-export function auditTime(value: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Dubai",
-    dateStyle: "medium",
-    timeStyle: "medium",
-  }).format(new Date(value));
+export function auditTime(value: string, locale: "en" | "ar" = "en") {
+  return new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-AE-u-ca-gregory-nu-latn" : "en-GB",
+    {
+      timeZone: "Asia/Dubai",
+      dateStyle: "medium",
+      timeStyle: "medium",
+    },
+  ).format(new Date(value));
 }
 
-export function readable(value: string) {
+export function readable(value: string, locale: "en" | "ar" = "en") {
+  const copy = createCrmCopy(locale);
+  if (value === "titleAr") return copy("Arabic title");
+  if (value === "descriptionAr") return copy("Arabic description");
   const words = value
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[_.]/g, " ")
     .toLowerCase();
 
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return copy(words.charAt(0).toUpperCase() + words.slice(1));
 }
 
+export const auditEnumValues: Readonly<Record<string, readonly string[]>> = {
+  type: propertyTypes,
+  purpose: propertyPurposes,
+  publishingState: publishingStates,
+  availability: availabilityStates,
+  source: Object.keys(sourceLabels),
+  stage: stages,
+  temperature: temperatures,
+  status: ["pending", "scheduled", "completed", "cancelled", "active", "void"],
+};
 export function auditValue(
   field: string,
   value: string | string[] | number | boolean | null,
+  locale: "en" | "ar" = "en",
 ): string {
-  if (value === null) return "No value";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (Array.isArray(value)) return value.join(", ") || "None";
+  const copy = createCrmCopy(locale);
+  if (value === null) return copy("No value");
+  if (typeof value === "boolean") return value ? copy("Yes") : copy("No");
+  if (Array.isArray(value)) return value.join(", ") || copy("None");
   if (field === "areaHundredths" && typeof value === "number")
-    return formatArea(value / 100);
+    return formatArea(value / 100, locale);
   if (
     field.endsWith("Fils") &&
     typeof value === "string" &&
@@ -206,6 +236,22 @@ export function auditValue(
     typeof value === "string" &&
     z.iso.datetime({ offset: true }).safeParse(value).success
   )
-    return auditTime(value) + " Dubai";
+    return copy("{v0} Dubai", { v0: auditTime(value, locale) });
+  if (
+    typeof value === "string" &&
+    [
+      "type",
+      "purpose",
+      "publishingState",
+      "availability",
+      "source",
+      "stage",
+      "temperature",
+      "status",
+    ].includes(field)
+  )
+    return auditEnumValues[field]?.includes(value)
+      ? readable(value, locale)
+      : value;
   return String(value);
 }

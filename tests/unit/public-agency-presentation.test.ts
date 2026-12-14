@@ -44,6 +44,7 @@ import {
 } from "@/features/agency/data/queries";
 
 const agency: PublicAgency = {
+  resolvedLanguages: { address: null, officeHours: null },
   name: "Avenor Properties",
   isDemo: true,
   phone: null,
@@ -54,6 +55,12 @@ const agency: PublicAgency = {
   mapUrl: null,
 };
 const agent: PublicAgentDetail = {
+  resolvedLanguages: {
+    title: "en",
+    specialties: "en",
+    introduction: "en",
+    biography: "en",
+  },
   slug: "sample-person",
   name: "Sample Person",
   title: "Property advisor",

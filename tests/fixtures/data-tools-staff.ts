@@ -2,6 +2,7 @@ import { expect, test, type Cookie, type Page } from "@playwright/test";
 
 type StaffRole = "admin" | "manager" | "agent";
 type Namespace =
+  | "arabic-english-support"
   | "deal-commissions"
   | "activity-log"
   | "csv-export"

@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { redirect } from "@/i18n/navigation";
 import { EmptyState } from "@/components/layout/empty-state";
 import { CollectionPagination } from "@/components/crm/collection-pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -11,18 +12,23 @@ import { RefreshView } from "./account-nav";
 import { SaveButton } from "./save-button";
 import { accountHome, viewingTime } from "./input";
 
-function errorResult(error: unknown, path: string) {
+async function errorResult(error: unknown, path: string) {
+  const t = await getTranslations("portal.results");
   if (error instanceof PortalError && [401, 403].includes(error.status))
-    redirect("/portal/login?returnTo=" + encodeURIComponent(path));
+    redirect({
+      href: "/portal/login?returnTo=" + encodeURIComponent(path),
+      locale: await getLocale(),
+    });
   return (
     <Alert variant="destructive">
       <AlertDescription>
-        We couldn’t load this list. <RefreshView />
+        {t("failed")} <RefreshView />
       </AlertDescription>
     </Alert>
   );
 }
 export async function SavedResults({ page }: { page: number }) {
+  const t = await getTranslations("portal.results");
   const client = await requireClient(accountHome);
   let result;
   try {
@@ -31,22 +37,23 @@ export async function SavedResults({ page }: { page: number }) {
     return errorResult(error, accountHome);
   }
   const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize));
-  if (page > lastPage) redirect(accountHome + "?page=" + lastPage);
+  if (page > lastPage)
+    redirect({
+      href: accountHome + "?page=" + lastPage,
+      locale: await getLocale(),
+    });
   return (
     <div className="space-y-6">
       {result.total >= 200 && (
         <Alert>
-          <AlertDescription>
-            You have reached the limit of 200 saved properties. Remove one to
-            save another.
-          </AlertDescription>
+          <AlertDescription>{t("max")}</AlertDescription>
         </Alert>
       )}
       {result.items.length ? (
         <div
           className="listing-property-grid"
           role="list"
-          aria-label="Saved properties"
+          aria-label={t("saved")}
         >
           {result.items.map((item) => {
             const action = (
@@ -71,9 +78,9 @@ export async function SavedResults({ page }: { page: number }) {
                 role="listitem"
                 className="space-y-3 rounded-xl border border-border bg-card p-5"
               >
-                <h2 className="font-semibold">Unavailable property</h2>
+                <h2 className="font-semibold">{t("unavailable")}</h2>
                 <p className="text-sm text-muted-foreground">
-                  This home is no longer listed.
+                  {t("notListed")}
                 </p>
                 {action}
               </article>
@@ -81,8 +88,8 @@ export async function SavedResults({ page }: { page: number }) {
           })}
         </div>
       ) : (
-        <EmptyState title="No saved properties yet">
-          <p>Save a home while you browse to find it here.</p>
+        <EmptyState title={t("emptySaved")}>
+          <p>{t("saveInstructions")}</p>
           <Link
             className={buttonVariants({
               variant: "outline",
@@ -90,7 +97,7 @@ export async function SavedResults({ page }: { page: number }) {
             })}
             href="/properties"
           >
-            Browse properties
+            {t("browse")}
           </Link>
         </EmptyState>
       )}
@@ -108,6 +115,8 @@ export async function ViewingResults({
   page: number;
   scope: "upcoming" | "history";
 }) {
+  const t = await getTranslations("portal.results");
+  const locale = await getLocale();
   let result;
   try {
     result = await getViewings(scope, page);
@@ -116,7 +125,8 @@ export async function ViewingResults({
   }
   const href = (p: number) => "/portal/viewings?scope=" + scope + "&page=" + p;
   const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize));
-  if (page > lastPage) redirect(href(lastPage));
+  if (page > lastPage)
+    redirect({ href: href(lastPage), locale: await getLocale() });
   return (
     <div className="space-y-5">
       {result.items.length ? (
@@ -134,7 +144,7 @@ export async function ViewingResults({
                       className="text-primary underline underline-offset-4"
                       href={item.property.publicUrl}
                     >
-                      {item.property.title}
+                      <bdi>{item.property.title}</bdi>
                     </Link>
                   ) : (
                     item.property.title
@@ -142,30 +152,24 @@ export async function ViewingResults({
                 </h2>
                 {item.property.location && (
                   <p className="break-words text-sm text-muted-foreground">
-                    {item.property.location}
+                    <bdi>{item.property.location}</bdi>
                   </p>
                 )}
                 <p className="text-sm">
-                  {viewingTime(item.startsAt, item.endsAt)}
+                  {viewingTime(item.startsAt, item.endsAt, locale)}
                 </p>
               </div>
               <Badge className="capitalize" variant="secondary">
-                {item.status}
+                {t(item.status)}
               </Badge>
             </li>
           ))}
         </ul>
       ) : (
         <EmptyState
-          title={
-            scope === "upcoming" ? "No upcoming viewings" : "No viewing history"
-          }
+          title={scope === "upcoming" ? t("emptyUpcoming") : t("emptyHistory")}
         >
-          <p>
-            {scope === "upcoming"
-              ? "Viewings arranged by your agent will appear here once your account is connected."
-              : "Past, completed and cancelled appointments appear here."}
-          </p>
+          <p>{scope === "upcoming" ? t("upcomingHelp") : t("historyHelp")}</p>
         </EmptyState>
       )}
       <CollectionPagination {...result} href={href} />

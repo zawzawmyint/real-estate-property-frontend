@@ -1,7 +1,10 @@
 "use client";
-import Link from "next/link";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -13,6 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useClientReady } from "@/lib/use-client-ready";
 import {
   dayLabel,
+  calendarPart,
   dubaiDate,
   shiftDay,
   timeLabel,
@@ -31,17 +35,25 @@ export function ViewingStatus({
   status: Viewing["status"];
   variant?: CalendarVariant;
 }) {
+  const copy = useCrmCopy();
+  const label = copy(
+    status === "scheduled"
+      ? "Scheduled"
+      : status === "completed"
+        ? "Completed"
+        : "Cancelled",
+  );
   if (variant === "workspace")
     return (
       <StatusBadge tone={status === "scheduled" ? "info" : "neutral"}>
-        {status.charAt(0).toUpperCase() + status.slice(1)}
+        {label}
       </StatusBadge>
     );
   return (
     <span
       className={`inline-flex rounded-md border px-2 py-1 text-[11px] font-medium capitalize ${status === "scheduled" ? "border-primary/20 bg-primary/5 text-primary" : "border-border bg-muted text-muted-foreground"}`}
     >
-      {status}
+      {label}
     </span>
   );
 }
@@ -52,6 +64,7 @@ function Appointment({
   item: Viewing;
   variant?: CalendarVariant;
 }) {
+  const copy = useCrmCopy();
   return (
     <Link
       href={`/crm/viewings/${item.id}`}
@@ -64,11 +77,12 @@ function Appointment({
             : "text-sm font-semibold text-primary"
         }
       >
-        {timeLabel(item.startsAt)}–{timeLabel(item.endsAt)}
+        {timeLabel(item.startsAt, copy.locale)}–
+        {timeLabel(item.endsAt, copy.locale)}
       </p>
-      {endDayLabel(item.startsAt, item.endsAt) && (
+      {endDayLabel(item.startsAt, item.endsAt, copy.locale) && (
         <p className="mt-1 text-xs text-primary">
-          {endDayLabel(item.startsAt, item.endsAt)}
+          {endDayLabel(item.startsAt, item.endsAt, copy.locale)}
         </p>
       )}
       <p
@@ -84,7 +98,7 @@ function Appointment({
         {item.property.title}
       </p>
       <p className="mt-3 text-xs break-words text-muted-foreground">
-        {item.assignedAgent?.name || "Unassigned"}
+        {item.assignedAgent?.name || copy("Unassigned")}
       </p>
       <div className="mt-3">
         <ViewingStatus status={item.status} variant={variant} />
@@ -103,6 +117,7 @@ export function ViewingToolbar({
   leadId?: string;
   variant?: CalendarVariant;
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const pathname = usePathname();
@@ -114,7 +129,7 @@ export function ViewingToolbar({
       <TextField
         id="viewing-date"
         name="date"
-        label="Week containing"
+        label={copy("Week containing")}
         fieldClassName={
           variant === "workspace"
             ? "sm:w-auto sm:flex-row sm:items-center sm:gap-3 sm:[&>label]:w-auto sm:[&>label]:shrink-0"
@@ -128,7 +143,7 @@ export function ViewingToolbar({
       <SelectField
         id="viewing-status"
         name="status"
-        label="Status"
+        label={copy("Status")}
         fieldClassName={
           variant === "workspace"
             ? "sm:w-auto sm:flex-row sm:items-center sm:gap-3 sm:[&>label]:w-auto sm:[&>label]:shrink-0"
@@ -141,17 +156,17 @@ export function ViewingToolbar({
             : "w-full [&_select]:block [&_select]:h-12"
         }
       >
-        <option value="">All statuses</option>
-        <option value="scheduled">Scheduled</option>
-        <option value="completed">Completed</option>
-        <option value="cancelled">Cancelled</option>
+        <option value="">{copy("All statuses")}</option>
+        <option value="scheduled">{copy("Scheduled")}</option>
+        <option value="completed">{copy("Completed")}</option>
+        <option value="cancelled">{copy("Cancelled")}</option>
       </SelectField>
       <Button
         type="submit"
         className={variant === "workspace" ? "self-end" : "h-12 self-end"}
         disabled={!ready}
       >
-        Apply
+        {copy("Apply")}
       </Button>
     </>
   );
@@ -172,19 +187,20 @@ export function ViewingToolbar({
     >
       {variant === "workspace" ? (
         <CollectionToolbar className="flex flex-col gap-4 space-y-0 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
             <Link
-              aria-label="Previous week"
+              aria-label={copy("Previous week")}
               href={href(shiftDay(date, -7))}
               className={buttonVariants({ variant: "outline", size: "icon" })}
             >
               <Icon name="collapse" />
             </Link>
-            <p className="text-sm font-semibold">
-              {dayLabel(weekDays(date)[0])} – {dayLabel(weekDays(date)[6])}
+            <p className="min-w-0 text-center text-xs font-semibold sm:text-sm">
+              {dayLabel(weekDays(date)[0], false, copy.locale)} –{" "}
+              {dayLabel(weekDays(date)[6], false, copy.locale)}
             </p>
             <Link
-              aria-label="Next week"
+              aria-label={copy("Next week")}
               href={href(shiftDay(date, 7))}
               className={buttonVariants({ variant: "outline", size: "icon" })}
             >
@@ -192,9 +208,12 @@ export function ViewingToolbar({
             </Link>
             <Link
               href={href(dubaiDate())}
-              className={buttonVariants({ variant: "ghost" })}
+              className={buttonVariants({
+                variant: "ghost",
+                className: "col-start-2 justify-self-center",
+              })}
             >
-              Today
+              {copy("Today")}
             </Link>
           </div>
           <fieldset
@@ -212,30 +231,34 @@ export function ViewingToolbar({
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
                 <Link
-                  aria-label="Previous week"
+                  aria-label={copy("Previous week")}
                   href={href(shiftDay(date, -7))}
                   className={buttonVariants({ variant: "outline" })}
                 >
                   <Icon name="collapse" />
-                  <span className="sr-only sm:not-sr-only">Previous week</span>
+                  <span className="sr-only sm:not-sr-only">
+                    {copy("Previous week")}
+                  </span>
                 </Link>
                 <Link
                   href={href(dubaiDate())}
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  Today
+                  {copy("Today")}
                 </Link>
                 <Link
-                  aria-label="Next week"
+                  aria-label={copy("Next week")}
                   href={href(shiftDay(date, 7))}
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  <span className="sr-only sm:not-sr-only">Next week</span>
+                  <span className="sr-only sm:not-sr-only">
+                    {copy("Next week")}
+                  </span>
                   <Icon name="expand" />
                 </Link>
               </div>
               <p className="text-xs text-muted-foreground">
-                Dubai time · UTC+4
+                {copy("Dubai time · UTC+4")}
               </p>
             </div>
           }
@@ -245,7 +268,7 @@ export function ViewingToolbar({
       )}
       {leadId && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Showing this lead’s appointments for the selected week.
+          {copy("Showing this lead’s appointments for the selected week.")}
         </p>
       )}
     </form>
@@ -280,6 +303,7 @@ function CalendarPage({
   leadId?: string;
   variant?: CalendarVariant;
 }) {
+  const copy = useCrmCopy();
   const [data, setData] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -295,18 +319,22 @@ function CalendarPage({
         <Appointment key={item.id} item={item} variant={variant} />
       ));
   return (
-    <section aria-label="Viewing calendar" className="mt-6 min-w-0">
+    <section aria-label={copy("Viewing calendar")} className="mt-6 min-w-0">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2
           className={
             variant === "workspace" ? "sr-only" : "text-lg font-semibold"
           }
         >
-          {dayLabel(days[0])} – {dayLabel(days[6])}
+          {dayLabel(days[0], false, copy.locale)} –{" "}
+          {dayLabel(days[6], false, copy.locale)}
         </h2>
         <p role="status" className="text-xs text-muted-foreground">
-          {data.items.length} of {data.total} viewings loaded
-          {variant === "workspace" && " · Dubai time"}
+          {copy("{loaded} of {total} viewings loaded", {
+            loaded: data.items.length,
+            total: data.total,
+          })}
+          {variant === "workspace" && copy(" · Dubai time")}
         </p>
       </div>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -318,10 +346,17 @@ function CalendarPage({
               key={day}
               href={viewingHref(pathname, day, status, search.toString())}
               aria-current={day === date ? "date" : undefined}
-              aria-label={dayLabel(day, true)}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] ${day === date ? "bg-primary text-primary-foreground" : day === today ? "bg-muted text-primary" : "text-muted-foreground"}`}
+              aria-label={dayLabel(day, true, copy.locale)}
+              className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 text-[10px] ${day === date ? "bg-primary text-primary-foreground" : day === today ? "bg-muted text-primary" : "text-muted-foreground"}`}
             >
-              <span>{dayLabel(day).split(" ")[0]}</span>
+              <span className="max-w-full truncate">
+                {calendarPart(
+                  day,
+                  "weekday",
+                  copy.locale,
+                  copy.locale === "ar" ? "narrow" : "short",
+                )}
+              </span>
               <span className="text-base font-semibold">
                 {Number(day.slice(-2))}
               </span>
@@ -342,20 +377,22 @@ function CalendarPage({
                 {variant === "workspace" ? (
                   <>
                     <span className="block">
-                      {dayLabel(day, true).split(" ")[0]?.replace(",", "")}
+                      {calendarPart(day, "weekday", copy.locale)}
                     </span>
                     <span className="mt-2 block text-3xl font-semibold text-foreground">
                       {Number(day.slice(-2))}
                     </span>
                     <span className="mt-1 block">
-                      {dayLabel(day).split(" ").at(-1)}
+                      {calendarPart(day, "month", copy.locale)}
                     </span>
                   </>
                 ) : (
-                  dayLabel(day)
+                  dayLabel(day, false, copy.locale)
                 )}
                 {day === today && (
-                  <span className="mt-1 block text-[10px]">Today</span>
+                  <span className="mt-1 block text-[10px]">
+                    {copy("Today")}
+                  </span>
                 )}
               </h3>
               <div className="space-y-3 p-2">
@@ -364,7 +401,7 @@ function CalendarPage({
                   (item) => dubaiDate(item.startsAt) === day,
                 ) && (
                   <p className="py-7 text-center text-xs text-muted-foreground">
-                    {variant === "workspace" ? "No viewings" : "—"}
+                    {variant === "workspace" ? copy("No viewings") : "—"}
                   </p>
                 )}
               </div>
@@ -372,11 +409,13 @@ function CalendarPage({
           ))}
         </div>
         <div className={`space-y-3 p-4 ${leadId ? "" : "lg:hidden"}`}>
-          <h3 className="mb-4 text-sm font-semibold">{dayLabel(date, true)}</h3>
+          <h3 className="mb-4 text-sm font-semibold">
+            {dayLabel(date, true, copy.locale)}
+          </h3>
           {cards(date)}
           {!data.items.some((item) => dubaiDate(item.startsAt) === date) && (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No loaded viewings for this day.
+              {copy("No loaded viewings for this day.")}
             </p>
           )}
         </div>
@@ -384,8 +423,18 @@ function CalendarPage({
       {data.total === 0 && (
         <p className="mt-4 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           {status
-            ? `No ${status} viewings this week. Try another status or week.`
-            : "No viewings this week. Choose another week or schedule from a lead."}
+            ? copy("No {v0} viewings this week. Try another status or week.", {
+                v0: copy(
+                  status === "scheduled"
+                    ? "Scheduled"
+                    : status === "completed"
+                      ? "Completed"
+                      : "Cancelled",
+                ),
+              })
+            : copy(
+                "No viewings this week. Choose another week or schedule from a lead.",
+              )}
         </p>
       )}
       {data.items.length < data.total && (
@@ -413,14 +462,16 @@ function CalendarPage({
               }));
             } catch {
               setError(
-                "More viewings could not be loaded. Your current results remain visible. Try again.",
+                copy(
+                  "More viewings could not be loaded. Your current results remain visible. Try again.",
+                ),
               );
             } finally {
               setPending(false);
             }
           }}
         >
-          {pending ? "Loading viewings…" : "Load more"}
+          {pending ? copy("Loading viewings…") : copy("Load more")}
         </Button>
       )}
       {error && (

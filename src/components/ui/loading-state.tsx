@@ -1,13 +1,15 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { BuildingLoader } from "./building-loader";
 
 export function LoadingState({
-  label = "Loading…",
+  label,
   className,
 }: {
   label?: string;
   className?: string;
 }) {
+  const t = useTranslations("common");
   return (
     <div
       role="status"
@@ -18,7 +20,7 @@ export function LoadingState({
       )}
     >
       <BuildingLoader className="size-24" />
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label ?? t("loading")}</span>
     </div>
   );
 }

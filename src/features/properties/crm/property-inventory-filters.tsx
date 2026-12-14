@@ -1,13 +1,14 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { CollectionToolbar } from "@/components/crm/collection-toolbar";
 import { cancelCsvExports } from "@/components/crm/csv-export";
 import { FilterChip } from "@/components/crm/filter-chip";
 import { TextField, SelectField } from "@/components/forms/fields";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useClientReady } from "@/lib/use-client-ready";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,9 @@ export function PropertyInventoryFilters({
   filters: PropertyFilters;
 }) {
   const router = useRouter();
+  const t = useTranslations("public.inventoryFilters");
+  const status = useTranslations("public.propertyLifecycle");
+  const p = useTranslations("public.property");
   const ready = useClientReady();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -35,19 +39,34 @@ export function PropertyInventoryFilters({
   const restoreFocus = useRef(false);
   const appliedQuery = serializePropertyFilters(filters).toString();
   const chips = [
-    { key: "q", label: "Search", value: filters.q },
+    { key: "q", label: t("search"), value: filters.q },
     {
       key: "publishingState",
-      label: "Publishing",
-      value: filters.publishingState,
+      label: t("publishing"),
+      value: filters.publishingState
+        ? status(filters.publishingState)
+        : undefined,
     },
     {
       key: "purpose",
-      label: "Purpose",
-      value: filters.purpose === "sale" ? "Buy / Sale" : filters.purpose,
+      label: t("purpose"),
+      value:
+        filters.purpose === "sale"
+          ? t("buySale")
+          : filters.purpose
+            ? status(filters.purpose)
+            : undefined,
     },
-    { key: "type", label: "Type", value: filters.type },
-    { key: "availability", label: "Availability", value: filters.availability },
+    {
+      key: "type",
+      label: t("type"),
+      value: filters.type ? p(filters.type) : undefined,
+    },
+    {
+      key: "availability",
+      label: t("availability"),
+      value: filters.availability ? status(filters.availability) : undefined,
+    },
   ].filter((chip) => chip.value);
   const advancedCount = chips.filter((chip) => chip.key !== "q").length;
 
@@ -87,10 +106,8 @@ export function PropertyInventoryFilters({
       startTransition(() =>
         router.push(`/crm/properties?${serializePropertyFilters(parsed)}`),
       );
-    } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : "Check your filters.",
-      );
+    } catch {
+      setError(t("invalid"));
     }
   }
 
@@ -111,40 +128,37 @@ export function PropertyInventoryFilters({
               >
                 <InventorySelect
                   name="publishingState"
-                  label="Publishing state"
+                  label={t("publishingState")}
                   value={filters.publishingState}
                   options={[
-                    ["draft", "Draft"],
-                    ["published", "Published"],
-                    ["archived", "Archived"],
+                    ["draft", status("draft")],
+                    ["published", status("published")],
+                    ["archived", status("archived")],
                   ]}
                 />
                 <InventorySelect
                   name="purpose"
-                  label="Purpose"
+                  label={t("purpose")}
                   value={filters.purpose}
                   options={[
-                    ["sale", "Buy / Sale"],
-                    ["rent", "Rent"],
+                    ["sale", t("buySale")],
+                    ["rent", status("rent")],
                   ]}
                 />
                 <InventorySelect
                   name="type"
-                  label="Property type"
+                  label={t("propertyType")}
                   value={filters.type}
-                  options={propertyTypes.map((type) => [
-                    type,
-                    `${type[0]?.toUpperCase()}${type.slice(1)}`,
-                  ])}
+                  options={propertyTypes.map((type) => [type, p(type)])}
                 />
                 <InventorySelect
                   name="availability"
-                  label="Availability"
+                  label={t("availability")}
                   value={filters.availability}
                   options={[
-                    ["available", "Available"],
-                    ["sold", "Sold"],
-                    ["rented", "Rented"],
+                    ["available", status("available")],
+                    ["sold", status("sold")],
+                    ["rented", status("rented")],
                   ]}
                 />
               </div>
@@ -153,18 +167,15 @@ export function PropertyInventoryFilters({
               chips.length > 0 && (
                 <div
                   className="flex min-w-0 flex-wrap items-center gap-2"
-                  aria-label="Applied inventory filters"
+                  aria-label={t("applied")}
                   role="group"
                 >
                   {chips.map(({ key, label, value }) => {
-                    const text =
-                      key === "q"
-                        ? value
-                        : `${value?.[0]?.toUpperCase()}${value?.slice(1)}`;
+                    const text = value ?? "";
                     return (
                       <FilterChip
                         key={key}
-                        removeLabel={`Remove ${label}: ${text}`}
+                        removeLabel={t("remove", { label, text: text ?? "" })}
                         onRemove={() => removeFilter(key)}
                       >
                         {label}: {text}
@@ -185,7 +196,7 @@ export function PropertyInventoryFilters({
                       className: "min-h-8 shrink-0 gap-2 text-base",
                     })}
                   >
-                    Clear all
+                    {t("clear")}
                   </Link>
                 </div>
               )
@@ -193,7 +204,7 @@ export function PropertyInventoryFilters({
           >
             <div
               role="group"
-              aria-label="Inventory search and filters"
+              aria-label={t("searchFilters")}
               className="grid min-w-0 grid-cols-2 items-center gap-4 lg:grid-cols-[minmax(0,1.8fr)_148px_minmax(220px,1fr)_108px]"
             >
               <div className="relative col-span-2 min-w-0 lg:col-span-1">
@@ -202,12 +213,12 @@ export function PropertyInventoryFilters({
                   className="pointer-events-none absolute start-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground"
                 />
                 <TextField
-                  label="Search inventory"
+                  label={t("searchInventory")}
                   fieldClassName="min-w-0 gap-0 [&>label]:sr-only"
                   className="h-12 ps-11"
                   id="inventory-q"
                   name="q"
-                  placeholder="Search properties"
+                  placeholder={t("searchProperties")}
                   defaultValue={filters.q ?? ""}
                   ref={searchRef}
                   maxLength={160}
@@ -223,10 +234,11 @@ export function PropertyInventoryFilters({
                 onClick={() => setExpanded((value) => !value)}
               >
                 <Icon name="filter" className="size-5" />
-                Filters{advancedCount ? ` · ${advancedCount}` : ""}
+                {t("filters")}
+                {advancedCount ? ` · ${advancedCount}` : ""}
               </Button>
               <SelectField
-                label="Sort by"
+                label={t("sort")}
                 fieldClassName="min-w-0 gap-0 [&>label]:sr-only"
                 id="inventory-sort"
                 name="sort"
@@ -234,14 +246,16 @@ export function PropertyInventoryFilters({
                 className="w-full [&_select]:h-12 [&_select]:bg-card [&_select]:text-base"
               >
                 <NativeSelectOption value="updated_desc">
-                  Recently updated
+                  {t("updated")}
                 </NativeSelectOption>
-                <NativeSelectOption value="newest">Newest</NativeSelectOption>
+                <NativeSelectOption value="newest">
+                  {t("newest")}
+                </NativeSelectOption>
                 <NativeSelectOption value="price_asc">
-                  Price: low to high
+                  {t("priceAsc")}
                 </NativeSelectOption>
                 <NativeSelectOption value="price_desc">
-                  Price: high to low
+                  {t("priceDesc")}
                 </NativeSelectOption>
               </SelectField>
               <Button
@@ -251,7 +265,7 @@ export function PropertyInventoryFilters({
                 aria-busy={pending}
               >
                 {pending && <Spinner className="size-4" />}
-                {pending ? "Applying…" : "Apply"}
+                {pending ? t("applying") : t("apply")}
               </Button>
             </div>
           </CollectionToolbar>
@@ -277,6 +291,7 @@ function InventorySelect({
   value: string | undefined;
   options: string[][];
 }) {
+  const t = useTranslations("public.inventoryFilters");
   return (
     <SelectField
       label={label}
@@ -285,7 +300,7 @@ function InventorySelect({
       defaultValue={value ?? ""}
       className="w-full"
     >
-      <NativeSelectOption value="">All</NativeSelectOption>
+      <NativeSelectOption value="">{t("all")}</NativeSelectOption>
       {options.map(([key, text]) => (
         <NativeSelectOption key={key} value={key}>
           {text}

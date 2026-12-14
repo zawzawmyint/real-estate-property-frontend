@@ -1,7 +1,9 @@
 "use client";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
-import { useState, useId } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useState, useId } from "react";
+import { useRouter } from "@/i18n/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
@@ -17,6 +19,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { dubaiDate } from "@/features/viewings/data/calendar";
 import {
   decimalLabel,
+  formatShare,
   formatAed,
   moneyFils,
   shareBps,
@@ -47,8 +50,15 @@ export function DealTermsForm({
   agent?: { id: string; name: string };
   purpose: Values["purpose"];
 }) {
+  const copy = useCrmCopy();
+  const { locale } = copy;
   const router = useRouter();
   const id = useId();
+  const loadProperties = useCallback(
+    (query: string, page: number, signal: AbortSignal) =>
+      getCommissionProperties(query, page, signal, locale),
+    [locale],
+  );
   const deal = mode.kind === "create" ? undefined : mode.deal;
   const editExisting = mode.kind === "terms";
   const replacing = mode.kind === "replace";
@@ -71,7 +81,7 @@ export function DealTermsForm({
   const {
     register,
     control,
-    formState: { dirtyFields, errors, isDirty },
+    formState: { dirtyFields, errors, isDirty, isSubmitting, isValidating },
     setValue,
     setError,
   } = form;
@@ -88,6 +98,10 @@ export function DealTermsForm({
     router.refresh();
   });
   useDirtyForm(isDirty && !mutation.pending);
+  useLocaleNavigationGuard({
+    dirty: isDirty,
+    pending: isSubmitting || isValidating,
+  });
   const reviewedTerms = mutation.reviewedTerms;
   const savedTerms =
     reviewedTerms && deal && deal.version >= reviewedTerms.version
@@ -95,10 +109,10 @@ export function DealTermsForm({
       : reviewedTerms;
 
   const label = replacing
-    ? "Create corrected deal"
+    ? copy("Create corrected deal")
     : editExisting
-      ? "Save terms"
-      : "Record deal";
+      ? copy("Save terms")
+      : copy("Record deal");
   const cancelHref = deal
     ? `${commissionsPath}/${deal.id}`
     : `/crm/leads/${mode.kind === "create" ? mode.leadId : ""}`;
@@ -128,7 +142,7 @@ export function DealTermsForm({
           if (mode.kind === "replace" && !values.reason.trim()) {
             setError(
               "reason",
-              { message: "Enter a reason for the corrected deal." },
+              { message: copy("Enter a reason for the corrected deal.") },
               { shouldFocus: true },
             );
             mutation.release();
@@ -184,33 +198,56 @@ export function DealTermsForm({
           <div className="space-y-1">
             <h2 id={`${id}-saved-terms`} className="text-sm font-semibold">
               {mutation.reviewReadFailed
-                ? "Last checked saved terms"
-                : "Current saved terms"}
+                ? copy("Last checked saved terms")
+                : copy("Current saved terms")}
             </h2>
             {mutation.reviewReadFailed && (
               <p className="text-sm text-muted-foreground">
-                The latest check failed. These values are from the last
-                successful check.
+                {copy(
+                  "The latest check failed. These values are from the last successful check.",
+                )}
               </p>
             )}
             <p className="text-sm text-muted-foreground">
-              Your draft is retained below. Compare it with these saved values
-              before saving; Save terms will replace them with your draft.
+              {copy(
+                "Your draft is retained below. Compare it with these saved values before saving; Save terms will replace them with your draft.",
+              )}
             </p>
           </div>
           <Facts
             items={[
-              ["Property", savedTerms.property.title],
-              ["Recorded agent", savedTerms.agent.name],
-              ["Purpose", savedTerms.purpose === "sale" ? "Sale" : "Rental"],
               [
-                "Closing date",
+                copy("Property"),
+                <bdi key="property">{savedTerms.property.title}</bdi>,
+              ],
+              [
+                copy("Recorded agent"),
+                <bdi key="agent">{savedTerms.agent.name}</bdi>,
+              ],
+              [
+                copy("Purpose"),
+                savedTerms.purpose === "sale" ? copy("Sale") : copy("Rental"),
+              ],
+              [
+                copy("Closing date"),
                 <BusinessDate key="closed" value={savedTerms.closedOn} />,
               ],
-              ["Actual deal value", formatAed(savedTerms.dealValueFils)],
-              ["Agency commission", formatAed(savedTerms.commissionFils)],
-              ["Agent share", `${decimalLabel(savedTerms.agentShareBps)}%`],
-              ["Agent entitlement", formatAed(savedTerms.agentEntitlementFils)],
+              [
+                copy("Actual deal value"),
+                formatAed(savedTerms.dealValueFils, locale),
+              ],
+              [
+                copy("Agency commission"),
+                formatAed(savedTerms.commissionFils, locale),
+              ],
+              [
+                copy("Agent share"),
+                formatShare(savedTerms.agentShareBps, locale),
+              ],
+              [
+                copy("Agent entitlement"),
+                formatAed(savedTerms.agentEntitlementFils, locale),
+              ],
             ]}
           />
         </section>
@@ -228,11 +265,11 @@ export function DealTermsForm({
           }
         >
           <p id={`${id}-property`} className="text-sm font-semibold">
-            Property
+            {copy("Property")}
           </p>
           <SearchPicker
             kind="property"
-            loadOptions={getCommissionProperties}
+            loadOptions={loadProperties}
             value={propertyId}
             currentLabel={
               dirtyFields.propertyId ? propertyLabel : property?.title
@@ -247,7 +284,7 @@ export function DealTermsForm({
             }}
           />
           <FieldError id={`${id}-property-error`}>
-            {errors.propertyId?.message}
+            {copy(errors.propertyId?.message ?? "")}
           </FieldError>
         </div>
         <div
@@ -257,14 +294,14 @@ export function DealTermsForm({
           aria-describedby={errors.agentId ? `${id}-agent-error` : undefined}
         >
           <p id={`${id}-agent`} className="text-sm font-semibold">
-            Recorded agent
+            {copy("Recorded agent")}
           </p>
           <SearchPicker
             kind="agent"
             value={agentId}
             currentLabel={dirtyFields.agentId ? agentLabel : agent?.name}
             disabled={mutation.blocked}
-            emptyLabel="No agent selected"
+            emptyLabel={copy("No agent selected")}
             onChange={(value, option) => {
               setAgentLabel(option?.name ?? "");
               setValue("agentId", value, {
@@ -274,59 +311,62 @@ export function DealTermsForm({
             }}
           />
           <FieldError id={`${id}-agent-error`}>
-            {errors.agentId?.message}
+            {copy(errors.agentId?.message ?? "")}
           </FieldError>
         </div>
         <SelectField
           id={`${id}-purpose`}
-          label="Purpose"
+          label={copy("Purpose")}
           {...register("purpose")}
-          error={errors.purpose?.message}
+          error={copy(errors.purpose?.message ?? "") || undefined}
         >
-          <option value="sale">Sale</option>
-          <option value="rent">Rental</option>
+          <option value="sale">{copy("Sale")}</option>
+          <option value="rent">{copy("Rental")}</option>
         </SelectField>
         <TextField
           id={`${id}-closed`}
-          label="Closing date"
+          label={copy("Closing date")}
           type="date"
           max={dubaiDate()}
           {...register("closedOn")}
-          error={errors.closedOn?.message}
+          error={copy(errors.closedOn?.message ?? "") || undefined}
         />
         <TextField
           id={`${id}-deal-value`}
-          label="Actual deal value (AED)"
+          label={copy("Actual deal value (AED)")}
+          dir="ltr"
           inputMode="decimal"
           maxLength={14}
           {...register("dealValue")}
-          error={errors.dealValue?.message}
+          error={copy(errors.dealValue?.message ?? "") || undefined}
         />
         <TextField
           id={`${id}-commission`}
-          label="Agency commission (AED)"
+          label={copy("Agency commission (AED)")}
+          dir="ltr"
           inputMode="decimal"
           maxLength={14}
           {...register("commission")}
-          error={errors.commission?.message}
+          error={copy(errors.commission?.message ?? "") || undefined}
         />
         <TextField
           id={`${id}-agent-share`}
-          label="Agent share (%)"
+          label={copy("Agent share (%)")}
+          dir="ltr"
           inputMode="decimal"
           maxLength={6}
           {...register("agentShare")}
-          error={errors.agentShare?.message}
+          error={copy(errors.agentShare?.message ?? "") || undefined}
         />
         {replacing && (
           <TextareaField
             id={`${id}-reason`}
-            label="Correction reason"
+            label={copy("Correction reason")}
             fieldClassName="sm:col-span-2"
             rows={3}
             maxLength={500}
             {...register("reason")}
-            error={errors.reason?.message}
+            error={copy(errors.reason?.message ?? "") || undefined}
           />
         )}
       </fieldset>
@@ -334,8 +374,14 @@ export function DealTermsForm({
         <div className="rounded-lg border border-border bg-muted/40 p-4">
           <Facts
             items={[
-              ["Agent entitlement preview", formatAed(split.agent)],
-              ["Agency retained preview", formatAed(split.agency)],
+              [
+                copy("Agent entitlement preview"),
+                formatAed(split.agent, locale),
+              ],
+              [
+                copy("Agency retained preview"),
+                formatAed(split.agency, locale),
+              ],
             ]}
           />
         </div>
@@ -343,11 +389,11 @@ export function DealTermsForm({
       <div className="flex flex-wrap gap-2">
         <SubmitButton
           label={label}
-          pendingLabel="Saving deal…"
+          pendingLabel={copy("Saving deal…")}
           pending={mutation.pending}
           disabled={mutation.blocked}
         />
-        <DealLink href={cancelHref}>Cancel</DealLink>
+        <DealLink href={cancelHref}>{copy("Cancel")}</DealLink>
       </div>
     </form>
   );

@@ -1,12 +1,22 @@
 "use client";
+import { useCrmCopy, createCrmCopy } from "@/i18n/crm-copy";
+
 import { useEffect, useId, useState } from "react";
+import { propertyContent } from "@/features/properties/shared/property-content";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getCandidates, getPropertyCandidates } from "../data/queries";
 
-type Option = { id: string; name: string; purpose?: "sale" | "rent" };
+type Option = {
+  id: string;
+  name: string;
+  nameAr?: string | null;
+  lang?: "en" | "ar";
+  dir?: "ltr" | "rtl";
+  purpose?: "sale" | "rent";
+};
 export function SearchPicker({
   kind,
   value,
@@ -28,6 +38,7 @@ export function SearchPicker({
     signal: AbortSignal,
   ) => Promise<{ items: Option[]; total: number; pageSize: number }>;
 }) {
+  const copy = useCrmCopy();
   const id = useId();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -39,7 +50,9 @@ export function SearchPicker({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
+  const locale = copy.locale;
   useEffect(() => {
+    const copy = createCrmCopy(locale);
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setLoading(true);
@@ -61,7 +74,7 @@ export function SearchPicker({
         })
         .catch(() => {
           if (!controller.signal.aborted)
-            setError("Options could not be loaded.");
+            setError(copy("Options could not be loaded."));
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
@@ -71,11 +84,13 @@ export function SearchPicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [kind, loadOptions, page, query, retry]);
+  }, [kind, loadOptions, page, query, retry, locale]);
   return (
     <div className="min-w-0 space-y-3">
       <FieldLabel htmlFor={`${id}-search`}>
-        Search {kind === "agent" ? "active agents" : "properties"}
+        {kind === "agent"
+          ? copy("Search active agents")
+          : copy("Search properties")}
       </FieldLabel>
       <Input
         id={`${id}-search`}
@@ -83,7 +98,9 @@ export function SearchPicker({
         maxLength={120}
         disabled={disabled}
         placeholder={
-          kind === "agent" ? "Search by agent name" : "Search by property title"
+          kind === "agent"
+            ? copy("Search by agent name")
+            : copy("Search by property title")
         }
         onChange={(event) => {
           setQuery(event.target.value);
@@ -94,7 +111,9 @@ export function SearchPicker({
         disabled={disabled || loading}
         className="max-h-52 overflow-y-auto rounded-lg border border-border p-2"
       >
-        <legend className="sr-only">Select {kind}</legend>
+        <legend className="sr-only">
+          {kind === "agent" ? copy("Select agent") : copy("Select property")}
+        </legend>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted">
           <input
             type="radio"
@@ -104,14 +123,16 @@ export function SearchPicker({
           />
           <span>
             {emptyLabel ??
-              (kind === "agent" ? "Unassigned" : "No property selected")}
+              (kind === "agent"
+                ? copy("Unassigned")
+                : copy("No property selected"))}
           </span>
         </label>
         {value && !result?.items.some((item) => item.id === value) && (
           <label className="flex min-h-11 items-center gap-3 rounded-md bg-muted px-2">
             <input type="radio" name={id} checked readOnly />
             <span className="break-words">
-              {currentLabel || "Current selection"}
+              {currentLabel || copy("Current selection")}
             </span>
           </label>
         )}
@@ -127,21 +148,39 @@ export function SearchPicker({
                 checked={value === item.id}
                 onChange={() => onChange(item.id, item)}
               />
-              <span className="min-w-0 break-words">{item.name}</span>
+              <bdi
+                className="min-w-0 break-words"
+                lang={
+                  item.lang ??
+                  (kind === "property"
+                    ? propertyContent(item.name, item.nameAr, copy.locale).lang
+                    : undefined)
+                }
+                dir={
+                  item.dir ??
+                  (kind === "property"
+                    ? propertyContent(item.name, item.nameAr, copy.locale).dir
+                    : "auto")
+                }
+              >
+                {kind === "property"
+                  ? propertyContent(item.name, item.nameAr, copy.locale).text
+                  : item.name}
+              </bdi>
             </label>
           ))}
         {loading && (
           <p role="status" className="p-3 text-sm text-muted-foreground">
-            Loading options…
+            {copy("Loading options…")}
           </p>
         )}
         {!loading && !error && result?.items.length === 0 && (
           <p className="p-3 text-sm text-muted-foreground">
             {kind === "agent"
-              ? "No active agents found."
+              ? copy("No active agents found.")
               : loadOptions
-                ? "No properties match this search."
-                : "No eligible properties on this result page."}
+                ? copy("No properties match this search.")
+                : copy("No eligible properties on this result page.")}
           </p>
         )}
       </fieldset>
@@ -154,7 +193,7 @@ export function SearchPicker({
               variant="outline"
               onClick={() => setRetry((value) => value + 1)}
             >
-              Retry options
+              {copy("Retry options")}
             </Button>
           </AlertDescription>
         </Alert>
@@ -167,10 +206,13 @@ export function SearchPicker({
             disabled={disabled || loading || page === 1}
             onClick={() => setPage(page - 1)}
           >
-            Previous options
+            {copy("Previous options")}
           </Button>
           <span>
-            Page {page} of {Math.ceil(result.total / result.pageSize)}
+            {copy("Page {page} of {total}", {
+              page,
+              total: Math.ceil(result.total / result.pageSize),
+            })}
           </span>
           <Button
             type="button"
@@ -180,7 +222,7 @@ export function SearchPicker({
             }
             onClick={() => setPage(page + 1)}
           >
-            Next options
+            {copy("Next options")}
           </Button>
         </div>
       )}

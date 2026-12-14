@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { NavigationDrawer } from "@/components/layout/navigation-drawer";
 import { WorkspaceSidebar } from "@/components/layout/workspace-sidebar";
 import { Brand } from "@/components/layout/brand";
@@ -14,9 +15,10 @@ export function WorkspaceMenu({
   auditAccess: boolean;
   agent?: boolean;
 }) {
+  const t = useTranslations("common");
   return (
     <NavigationDrawer
-      title="Agency workspace"
+      title={t("agencyWorkspace")}
       desktopQuery="(min-width: 1024px)"
       heading={<Brand />}
     >

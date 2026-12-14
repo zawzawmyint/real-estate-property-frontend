@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { CsvImport } from "@/components/crm/csv-import";
 import { pendingStorageKey } from "@/components/crm/csv-import-state";
 import {
@@ -20,15 +21,16 @@ const columns = [
   "owner_phone",
 ];
 export function PropertyImport({ staffId }: { staffId: string }) {
+  const t = useTranslations("public.propertyImport");
   return (
     <CsvImport
       key={staffId}
       storageKey={pendingStorageKey("properties", staffId)}
-      itemLabels={{ singular: "draft", plural: "drafts" }}
+      itemLabels={{ singular: t("draft"), plural: t("drafts") }}
       preview={(file) => previewPropertyImport(file, staffId)}
       commit={(file, identity) => commitPropertyImport(file, identity, staffId)}
       columns={[
-        { id: "row", header: "Row", cell: (row) => row.rowNumber },
+        { id: "row", header: t("row"), cell: (row) => row.rowNumber },
         ...columns.map((column, index) => ({
           id: column,
           header: column.replaceAll("_", " "),
@@ -36,7 +38,7 @@ export function PropertyImport({ staffId }: { staffId: string }) {
         })),
       ]}
       completionHref="/crm/properties?publishingState=draft"
-      completionLabel="View draft inventory"
+      completionLabel={t("complete")}
     />
   );
 }

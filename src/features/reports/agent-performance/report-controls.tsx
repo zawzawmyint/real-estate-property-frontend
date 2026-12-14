@@ -1,4 +1,5 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import {
   createContext,
@@ -9,7 +10,7 @@ import {
   useTransition,
 } from "react";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { SelectField, TextField } from "@/components/forms/fields";
 import { FilterPanel } from "@/components/layout/filter-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,6 +21,7 @@ import { useClientReady } from "@/lib/use-client-ready";
 import { parseReportFilters, reportHref, type ReportFilters } from "./filters";
 import type { AgentPerformanceReport } from "./response";
 import { reportPath } from "./report-path";
+import { availabilityLabels } from "./availability-labels";
 
 const ReportReadContext = createContext<((href: string) => void) | null>(null);
 
@@ -46,6 +48,7 @@ export function ReportControls({
   today: string;
   children: ReactNode;
 }) {
+  const copy = useCrmCopy();
   const router = useRouter();
   const ready = useClientReady();
   const [pending, startTransition] = useTransition();
@@ -128,10 +131,13 @@ export function ReportControls({
     );
     if (!link) return;
     const url = new URL(link.href);
-    if (url.origin !== window.location.origin || url.pathname !== reportPath)
+    if (
+      url.origin !== window.location.origin ||
+      url.pathname.replace(/^\/ar(?=\/|$)/, "") !== reportPath
+    )
       return;
     event.preventDefault();
-    navigate(`${url.pathname}${url.search}`);
+    navigate(`${reportPath}${url.search}`);
   }
 
   return (
@@ -150,19 +156,19 @@ export function ReportControls({
             key={`from:${filters.from}`}
             id="report-from"
             name="from"
-            label="Start date"
+            label={copy("Start date")}
             type="date"
             defaultValue={filters.from}
             max={today}
             required
-            error={dateError}
+            error={dateError ? copy(dateError) : undefined}
             className="min-w-0 bg-card"
           />
           <TextField
             key={`to:${filters.to}`}
             id="report-to"
             name="to"
-            label="End date"
+            label={copy("End date")}
             type="date"
             defaultValue={filters.to}
             max={today}
@@ -175,21 +181,21 @@ export function ReportControls({
             key={filters.pageSize}
             id="report-page-size"
             name="pageSize"
-            label="Rows per page"
+            label={copy("Rows per page")}
             defaultValue={filters.pageSize}
           >
             <option value="25">25</option>
             <option value="50">50</option>
           </SelectField>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit">Apply dates</Button>
+            <Button type="submit">{copy("Apply dates")}</Button>
             <Button type="button" variant="outline" onClick={() => navigate()}>
-              Refresh
+              {copy("Refresh")}
             </Button>
           </div>
         </FilterPanel>
       </form>
-      {busy && <LoadingState label="Loading agent performance…" />}
+      {busy && <LoadingState label={copy("Loading agent performance…")} />}
       <div
         hidden={busy}
         className="min-w-0 [html[data-report-restoring]_&]:hidden"
@@ -209,6 +215,7 @@ export function ReportAgentFilter({
   options: AgentPerformanceReport["agentOptions"];
   agentId?: string;
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   return (
     <form data-report-form="agent">
@@ -220,21 +227,21 @@ export function ReportAgentFilter({
           key={agentId}
           id="report-agent"
           name="agentId"
-          label="Agent"
+          label={copy("Agent")}
           defaultValue={agentId ?? ""}
         >
-          <option value="">All agents</option>
+          <option value="">{copy("All agents")}</option>
           {options.map((agent) => (
             <option key={agent.id} value={agent.id}>
               {agent.name}
               {agent.availability === "active"
                 ? ""
-                : ` (${agent.availability})`}
+                : ` (${copy(availabilityLabels[agent.availability])})`}
             </option>
           ))}
         </SelectField>
         <Button type="submit" className="min-w-0 justify-self-start">
-          Apply agent
+          {copy("Apply agent")}
         </Button>
       </FilterPanel>
     </form>
@@ -250,6 +257,7 @@ export function ReportScope({
   scope: AgentPerformanceReport["scope"];
   children: ReactNode;
 }) {
+  const copy = useCrmCopy();
   const { ready, identity, pending, sessionError, checkingSession } =
     useStaffAccount();
   if (
@@ -264,7 +272,7 @@ export function ReportScope({
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          Your report access needs verification. Refresh to continue.
+          {copy("Your report access needs verification. Refresh to continue.")}
         </AlertDescription>
       </Alert>
     );

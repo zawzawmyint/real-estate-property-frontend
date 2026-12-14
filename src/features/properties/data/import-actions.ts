@@ -57,7 +57,7 @@ export async function commitPropertyImport(
       }
     },
     {
-      create: true,
+      uncertainOnFailure: true,
       expectedStaffId:
         typeof expectedStaffId === "string" ? expectedStaffId : "",
     },

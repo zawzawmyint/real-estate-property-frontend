@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { PublicSectionHeader } from "@/components/layout/public-section-header";
 import { PublicSearchPanel } from "@/components/layout/public-search-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,7 +22,9 @@ function BrowseLink({
   return (
     <Link href={href} className="home-text-link">
       {children}
-      <span aria-hidden="true">→</span>
+      <span aria-hidden="true" className="cn-rtl-flip">
+        →
+      </span>
       <NavigationPending />
     </Link>
   );
@@ -56,18 +60,15 @@ function EditorialPhoto({
 }
 
 export function HomeHero() {
+  const t = useTranslations("public.home");
   return (
     <section aria-labelledby="home-heading" className="home-hero-section">
       <div className="home-hero">
         <div className="public-container home-hero-copy">
           <h1 id="home-heading" className="display-heading">
-            Find your <br />
-            place in Dubai.
+            {t("hero")}
           </h1>
-          <p>
-            Extraordinary homes. A more considered
-            <br className="hidden sm:block" /> way to move forward.
-          </p>
+          <p>{t("heroSummary")}</p>
         </div>
         <EditorialPhoto name="hero" priority />
       </div>
@@ -81,21 +82,17 @@ export function HomeHero() {
 }
 
 function HomeFeaturedHeader() {
+  const t = useTranslations("public.home");
   return (
     <PublicSectionHeader
       level={2}
       id="featured-heading"
-      eyebrow="Curated for you"
-      title="Homes worth discovering."
+      eyebrow={t("curated")}
+      title={t("featured")}
       actions={
         <div className="home-featured-intro">
-          <p>
-            A handpicked selection of exceptional properties across Dubai, from
-            waterfront apartments to spacious family homes.
-          </p>
-          <BrowseLink href="/properties?purpose=sale">
-            View all properties
-          </BrowseLink>
+          <p>{t("featuredSummary")}</p>
+          <BrowseLink href="/properties?purpose=sale">{t("all")}</BrowseLink>
         </div>
       }
     />
@@ -103,14 +100,15 @@ function HomeFeaturedHeader() {
 }
 
 export function HomeFeaturedLoading() {
+  const t = useTranslations("public.home");
   return (
     <section
       aria-labelledby="featured-heading"
       className="home-featured home-section"
     >
       <HomeFeaturedHeader />
-      <div role="status" aria-label="Loading properties">
-        <span className="sr-only">Loading properties…</span>
+      <div role="status" aria-label={t("loadingAria")}>
+        <span className="sr-only">{t("loading")}</span>
         <div className="home-property-grid" aria-hidden="true">
           {[0, 1, 2].map((index) => (
             <div key={index} className="home-property-card">
@@ -134,6 +132,7 @@ export async function HomeFeatured({
 }: {
   featured: Promise<Awaited<ReturnType<typeof getPublicProperties>> | null>;
 }) {
+  const t = await getTranslations("public.home");
   const collection = await featured;
   return (
     <section
@@ -144,17 +143,14 @@ export async function HomeFeatured({
       {collection === null ? (
         <Alert>
           <AlertDescription>
-            We couldn’t load featured homes. You can still search our
-            collection, or <PropertyRetry /> in a moment.
+            {t("failed")} <PropertyRetry />
           </AlertDescription>
         </Alert>
       ) : collection.items.length === 0 ? (
         <div className="home-featured-empty">
-          <h3 className="display-heading">No featured homes right now.</h3>
-          <p>Explore the full collection to find your next home.</p>
-          <BrowseLink href="/properties?purpose=sale">
-            Browse properties
-          </BrowseLink>
+          <h3 className="display-heading">{t("empty")}</h3>
+          <p>{t("emptyHelp")}</p>
+          <BrowseLink href="/properties?purpose=sale">{t("browse")}</BrowseLink>
         </div>
       ) : (
         <>
@@ -164,10 +160,7 @@ export async function HomeFeatured({
             action={publicSaveControl}
           />
           {collection.items.some((property) => property.isDemo) && (
-            <p className="home-demo-note">
-              Our sample collection includes demo properties with AI-generated
-              illustrative imagery. These homes are not real listings.
-            </p>
+            <p className="home-demo-note">{t("demo")}</p>
           )}
         </>
       )}
@@ -176,18 +169,19 @@ export async function HomeFeatured({
 }
 
 const homeTypes = [
-  ["apartment", "Apartments", "Stylish city living in iconic locations."],
-  ["villa", "Villas", "Expansive homes for modern family life."],
-  ["townhouse", "Townhouses", "A balance of space, comfort and community."],
-  ["penthouse", "Penthouses", "Elevated living with extraordinary views."],
+  ["apartment"],
+  ["villa"],
+  ["townhouse"],
+  ["penthouse"],
 ] as const;
 const communities = [
-  ["dubai-marina", "Dubai Marina", "Apartments by the water"],
-  ["downtown-dubai", "Downtown Dubai", "Iconic city living"],
-  ["palm-jumeirah", "Palm Jumeirah", "Exclusive island living"],
+  ["dubai-marina", "Dubai Marina"],
+  ["downtown-dubai", "Downtown Dubai"],
+  ["palm-jumeirah", "Palm Jumeirah"],
 ] as const;
 
 export function HomeDiscovery() {
+  const t = useTranslations("public.home");
   return (
     <>
       <section
@@ -195,23 +189,25 @@ export function HomeDiscovery() {
         className="home-types home-section"
       >
         <h2 id="home-types-heading" className="home-eyebrow">
-          A home for every way of living
+          {t("lifestyle")}
         </h2>
         <div className="home-types-grid">
-          {homeTypes.map(([type, title, description]) => (
+          {homeTypes.map(([type]) => (
             <Link
               key={type}
               href={`/properties?purpose=sale&type=${type}`}
-              aria-label={`Browse ${title.toLowerCase()} for sale`}
+              aria-label={t("typeBrowse", { title: t(type) })}
             >
-              <h3 className="display-heading">{title}</h3>
-              <p>{description}</p>
-              <span aria-hidden="true">→</span>
+              <h3 className="display-heading">{t(type)}</h3>
+              <p>{t(`${type}Description`)}</p>
+              <span aria-hidden="true" className="cn-rtl-flip">
+                →
+              </span>
               <NavigationPending />
             </Link>
           ))}
         </div>
-        <p className="home-sale-note">Discover homes for sale across Dubai.</p>
+        <p className="home-sale-note">{t("sale")}</p>
       </section>
       <section
         aria-labelledby="communities-heading"
@@ -220,28 +216,31 @@ export function HomeDiscovery() {
         <PublicSectionHeader
           level={2}
           id="communities-heading"
-          eyebrow="Explore areas"
-          title="Explore Dubai, neighbourhood by neighbourhood."
+          eyebrow={t("areas")}
+          title={t("neighbourhoods")}
           actions={
             <BrowseLink href="/properties?purpose=sale">
-              Browse homes for sale
+              {t("browseSale")}
             </BrowseLink>
           }
         />
         <div className="home-community-grid">
-          {communities.map(([image, name, description]) => (
+          {communities.map(([image, name]) => (
             <Link
               key={image}
               href={`/properties?purpose=sale&location=${encodeURIComponent(name)}`}
-              aria-label={`Explore homes for sale in ${name}`}
+              aria-label={t("communityBrowse", { name: t(image) })}
               className="home-community"
             >
               <EditorialPhoto name={image} />
               <div>
-                <h3>{name}</h3>
-                <p>{description}</p>
+                <h3>{t(image)}</h3>
+                <p>{t(`${image}Description`)}</p>
               </div>
-              <span aria-hidden="true" className="home-community-arrow">
+              <span
+                aria-hidden="true"
+                className="home-community-arrow cn-rtl-flip"
+              >
                 →
               </span>
               <NavigationPending />
@@ -254,7 +253,7 @@ export function HomeDiscovery() {
         className="home-guidance home-section"
       >
         <div>
-          <p className="home-eyebrow">Our agents</p>
+          <p className="home-eyebrow">{t("agents")}</p>
           <div className="home-guidance-photo">
             <EditorialPhoto name="guidance" />
           </div>
@@ -263,16 +262,13 @@ export function HomeDiscovery() {
           <PublicSectionHeader
             level={2}
             id="guidance-heading"
-            title="Good homes. Better guidance."
-            description="Explore our property collection and meet the people who can help with your search."
+            title={t("guidanceTitle")}
+            description={t("guidanceDescription")}
           />
-          <p>
-            Clear advice and a personal approach, helping you find the right
-            home in the right neighbourhood.
-          </p>
+          <p>{t("guidance")}</p>
           <div className="home-guidance-actions">
-            <BrowseLink href="/agents">Meet our agents</BrowseLink>
-            <BrowseLink href="/contact">Contact us</BrowseLink>
+            <BrowseLink href="/agents">{t("meet")}</BrowseLink>
+            <BrowseLink href="/contact">{t("contact")}</BrowseLink>
           </div>
         </div>
       </section>

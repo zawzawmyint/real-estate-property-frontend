@@ -1,15 +1,17 @@
 "use client";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useClientReady } from "@/lib/use-client-ready";
 import { stageLabels } from "@/features/leads/data/input";
 import { FinancialDialog, type FinancialAction } from "./financial-dialog";
-import { decimalLabel, formatAed } from "./input";
+import { formatCommissionDate, formatShare, formatAed } from "./input";
 import {
   BusinessDate,
   CollectionBadge,
@@ -18,9 +20,12 @@ import {
   DealPanel,
   Facts,
   PaymentBadge,
-  RecordedDate,
 } from "./presentation";
 import type { ManagerDeal, SaveCommission } from "./types";
+
+function isolate(value: string) {
+  return `\u2068${value}\u2069`;
+}
 
 export function ManagerDealDetail({
   deal,
@@ -29,18 +34,23 @@ export function ManagerDealDetail({
   deal: ManagerDeal;
   saveCommission: SaveCommission;
 }) {
+  const copy = useCrmCopy();
+  const { locale } = copy;
   const router = useRouter();
   const ready = useClientReady();
   const [action, setAction] = useState<FinancialAction>();
   const [announcement, setAnnouncement] = useState("");
   const [needsReview, setNeedsReview] = useState(false);
   const [pending, startTransition] = useTransition();
+  useLocaleNavigationGuard({ pending, uncertain: needsReview });
   const active = deal.status === "active";
   const termsEditable = active && deal.entries.length === 0;
   const canVoid = active && deal.collectedFils === 0 && deal.paidFils === 0;
   const canReplace =
     !active && !deal.replacedByDealId && deal.currentLeadStage === "won";
   const detailPath = `${commissionsPath}/${deal.id}`;
+  const recordedDate = (value: string) =>
+    copy("{v0} Dubai", { v0: formatCommissionDate(value, locale, true) });
   const controlsDisabled = !ready || pending || !!action || needsReview;
 
   return (
@@ -49,8 +59,9 @@ export function ManagerDealDetail({
         <Alert>
           <AlertDescription className="space-y-2">
             <p>
-              The last change could not be confirmed. Refresh and check the
-              financial history before recording another change.
+              {copy(
+                "The last change could not be confirmed. Refresh and check the financial history before recording another change.",
+              )}
             </p>
             <Button
               variant="outline"
@@ -63,7 +74,7 @@ export function ManagerDealDetail({
                 })
               }
             >
-              Refresh saved deal
+              {copy("Refresh saved deal")}
             </Button>
           </AlertDescription>
         </Alert>
@@ -71,18 +82,20 @@ export function ManagerDealDetail({
       {deal.currentLeadStage !== "won" && (
         <Alert>
           <AlertDescription>
-            This lead is currently {stageLabels[deal.currentLeadStage]}. Its
-            recorded commission and payment history remain available.
+            {copy(
+              "This lead is currently {v0}. Its recorded commission and payment history remain available.",
+              { v0: copy(stageLabels[deal.currentLeadStage]) },
+            )}
           </AlertDescription>
         </Alert>
       )}
       {(!active || deal.replacesDealId || deal.replacedByDealId) && (
         <DealPanel
-          title="Deal corrections"
+          title={copy("Deal corrections")}
           actions={
             canReplace && (
               <DealLink href={`${detailPath}/replacement`} variant="default">
-                Create corrected deal
+                {copy("Create corrected deal")}
               </DealLink>
             )
           }
@@ -90,7 +103,7 @@ export function ManagerDealDetail({
           {!active && (
             <p className="text-sm wrap-anywhere">
               <Badge variant="destructive" className="me-2">
-                Void
+                {copy("Void")}
               </Badge>
               {deal.voidReason}
             </p>
@@ -99,23 +112,25 @@ export function ManagerDealDetail({
             !deal.replacedByDealId &&
             deal.currentLeadStage !== "won" && (
               <p className="text-sm text-muted-foreground">
-                The lead must be Won before a corrected deal can be created.
+                {copy(
+                  "The lead must be Won before a corrected deal can be created.",
+                )}
               </p>
             )}
           {deal.replacementReason && (
             <p className="text-sm wrap-anywhere">
-              Correction reason {deal.replacementReason}
+              {copy("Correction reason")} · <bdi>{deal.replacementReason}</bdi>
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             {deal.replacesDealId && (
               <DealLink href={`${commissionsPath}/${deal.replacesDealId}`}>
-                View earlier deal
+                {copy("View earlier deal")}
               </DealLink>
             )}
             {deal.replacedByDealId && (
               <DealLink href={`${commissionsPath}/${deal.replacedByDealId}`}>
-                View corrected deal
+                {copy("View corrected deal")}
               </DealLink>
             )}
           </div>
@@ -123,63 +138,79 @@ export function ManagerDealDetail({
       )}
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <DealPanel
-          title="Deal terms"
+          title={copy("Deal terms")}
           actions={
             termsEditable && (
-              <DealLink href={`${detailPath}/edit`}>Edit terms</DealLink>
+              <DealLink href={`${detailPath}/edit`}>
+                {copy("Edit terms")}
+              </DealLink>
             )
           }
         >
           <Facts
             items={[
               [
-                "Lead",
+                copy("Lead"),
                 <Link
                   key="lead"
                   className="text-primary underline underline-offset-4"
                   href={`/crm/leads/${deal.leadId}`}
                 >
-                  {deal.leadLabel}
+                  <bdi>{deal.leadLabel}</bdi>
                 </Link>,
               ],
               [
-                "Recorded agent",
+                copy("Recorded agent"),
                 <Link
                   key="agent"
                   className="text-primary underline underline-offset-4"
                   href={`${commissionsPath}?${new URLSearchParams({ agentId: deal.agent.id, status: deal.status })}`}
                 >
-                  {deal.agent.name}
+                  <bdi>{deal.agent.name}</bdi>
                 </Link>,
               ],
-              ["Purpose", deal.purpose === "sale" ? "Sale" : "Rental"],
               [
-                "Closing date",
+                copy("Purpose"),
+                deal.purpose === "sale" ? copy("Sale") : copy("Rental"),
+              ],
+              [
+                copy("Closing date"),
                 <BusinessDate key="closing" value={deal.closedOn} />,
               ],
-              ["Actual deal value", formatAed(deal.dealValueFils)],
-              ["Agent share", `${decimalLabel(deal.agentShareBps)}%`],
-              ["Agency commission", formatAed(deal.commissionFils)],
-              ["Agency retained", formatAed(deal.agencyRetainedFils)],
+              [
+                copy("Actual deal value"),
+                formatAed(deal.dealValueFils, locale),
+              ],
+              [copy("Agent share"), formatShare(deal.agentShareBps, locale)],
+              [
+                copy("Agency commission"),
+                formatAed(deal.commissionFils, locale),
+              ],
+              [
+                copy("Agency retained"),
+                formatAed(deal.agencyRetainedFils, locale),
+              ],
             ]}
           />
           {active && !termsEditable && (
             <p className="text-sm text-muted-foreground">
-              Terms are locked because this deal has financial history.
+              {copy(
+                "Terms are locked because this deal has financial history.",
+              )}
             </p>
           )}
         </DealPanel>
         <div className="space-y-4">
           <DealPanel
-            title="Agency collection"
+            title={copy("Agency collection")}
             actions={<CollectionBadge value={deal.collectionStatus} />}
           >
             <Facts
               items={[
-                ["Collected", formatAed(deal.collectedFils)],
+                [copy("Collected"), formatAed(deal.collectedFils, locale)],
                 [
-                  "Collection outstanding",
-                  formatAed(deal.collectionOutstandingFils),
+                  copy("Collection outstanding"),
+                  formatAed(deal.collectionOutstandingFils, locale),
                 ],
               ]}
             />
@@ -189,27 +220,36 @@ export function ManagerDealDetail({
                 disabled={controlsDisabled}
                 onClick={() => setAction({ kind: "receipt" })}
               >
-                Record receipt
+                {copy("Record receipt")}
               </Button>
             )}
           </DealPanel>
           <DealPanel
-            title="Agent payment"
+            title={copy("Agent payment")}
             actions={<PaymentBadge value={deal.paymentStatus} />}
           >
             <Facts
               items={[
-                ["Agent entitlement", formatAed(deal.agentEntitlementFils)],
-                ["Agent paid", formatAed(deal.paidFils)],
-                ["Agent outstanding", formatAed(deal.agentOutstandingFils)],
-                ["Available to pay", formatAed(deal.eligiblePayoutFils)],
+                [
+                  copy("Agent entitlement"),
+                  formatAed(deal.agentEntitlementFils, locale),
+                ],
+                [copy("Agent paid"), formatAed(deal.paidFils, locale)],
+                [
+                  copy("Agent outstanding"),
+                  formatAed(deal.agentOutstandingFils, locale),
+                ],
+                [
+                  copy("Available to pay"),
+                  formatAed(deal.eligiblePayoutFils, locale),
+                ],
               ]}
             />
             {active && deal.collectionStatus !== "fully_received" && (
               <p className="text-sm text-muted-foreground">
-                Collect the remaining{" "}
-                {formatAed(deal.collectionOutstandingFils)} to unlock agent
-                payments.
+                {copy("Collect the remaining {v0} to unlock agent payments.", {
+                  v0: formatAed(deal.collectionOutstandingFils, locale),
+                })}
               </p>
             )}
             {active && deal.eligiblePayoutFils > 0 && (
@@ -218,13 +258,13 @@ export function ManagerDealDetail({
                 disabled={controlsDisabled}
                 onClick={() => setAction({ kind: "payout" })}
               >
-                Record agent payment
+                {copy("Record agent payment")}
               </Button>
             )}
           </DealPanel>
         </div>
       </div>
-      <DealPanel title="Financial history">
+      <DealPanel title={copy("Financial history")}>
         {deal.entries.length ? (
           <ol className="divide-y divide-border">
             {deal.entries.map((entry) => {
@@ -237,39 +277,54 @@ export function ManagerDealDetail({
                   <div className="min-w-0 space-y-1 break-words">
                     <p className="font-medium">
                       {entry.kind === "receipt"
-                        ? "Commission receipt"
-                        : "Agent payment"}{" "}
-                      · {formatAed(entry.amountFils)}
+                        ? copy("Commission receipt")
+                        : copy("Agent payment")}{" "}
+                      · {formatAed(entry.amountFils, locale)}
                       {entry.voidedAt && (
                         <Badge variant="outline" className="ms-2">
-                          Void
+                          {copy("Void")}
                         </Badge>
                       )}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      <BusinessDate value={entry.occurredOn} /> · Recorded by{" "}
-                      {entry.createdBy.name} on{" "}
-                      <RecordedDate value={entry.createdAt} />
+                      <BusinessDate value={entry.occurredOn} /> ·{" "}
+                      <time dateTime={entry.createdAt}>
+                        {copy("Recorded by {v0} on {v1}", {
+                          v0: isolate(entry.createdBy.name),
+                          v1: recordedDate(entry.createdAt),
+                        })}
+                      </time>
                     </p>
                     {entry.reference && (
-                      <p className="text-sm">Reference {entry.reference}</p>
+                      <p className="text-sm">
+                        {copy("Reference")} <bdi>{entry.reference}</bdi>
+                      </p>
                     )}
                     {entry.note && (
-                      <p className="text-sm whitespace-pre-wrap">
+                      <p dir="auto" className="text-sm whitespace-pre-wrap">
                         {entry.note}
                       </p>
                     )}
                     {entry.voidedAt && (
                       <p className="text-sm text-muted-foreground">
-                        Voided {entry.voidedBy && `by ${entry.voidedBy.name} `}
-                        on <RecordedDate value={entry.voidedAt} /> ·{" "}
-                        {entry.voidReason}
+                        <time dateTime={entry.voidedAt}>
+                          {entry.voidedBy
+                            ? copy("Voided by {v0} on {v1}", {
+                                v0: isolate(entry.voidedBy.name),
+                                v1: recordedDate(entry.voidedAt),
+                              })
+                            : copy("Voided on {v0}", {
+                                v0: recordedDate(entry.voidedAt),
+                              })}
+                        </time>{" "}
+                        · <bdi>{entry.voidReason}</bdi>
                       </p>
                     )}
                     {active && !entry.voidedAt && voidBlocked && (
                       <p className="text-sm text-muted-foreground">
-                        Correct active agent payments before voiding this
-                        receipt.
+                        {copy(
+                          "Correct active agent payments before voiding this receipt.",
+                        )}
                       </p>
                     )}
                   </div>
@@ -281,7 +336,7 @@ export function ManagerDealDetail({
                       className="w-fit"
                       onClick={() => setAction({ kind: "voidEntry", entry })}
                     >
-                      Void entry
+                      {copy("Void entry")}
                     </Button>
                   )}
                 </li>
@@ -290,13 +345,13 @@ export function ManagerDealDetail({
           </ol>
         ) : (
           <p className="text-sm text-muted-foreground">
-            No receipts or agent payments have been recorded.
+            {copy("No receipts or agent payments have been recorded.")}
           </p>
         )}
       </DealPanel>
       {active && (
         <DealPanel
-          title="Void this deal"
+          title={copy("Void this deal")}
           actions={
             canVoid && (
               <Button
@@ -305,15 +360,19 @@ export function ManagerDealDetail({
                 disabled={controlsDisabled}
                 onClick={() => setAction({ kind: "voidDeal" })}
               >
-                Void deal
+                {copy("Void deal")}
               </Button>
             )
           }
         >
           <p className="text-sm text-muted-foreground">
             {canVoid
-              ? "Use this to correct a deal recorded in error. Its financial history stays available."
-              : "A deal can be voided after its active receipt and payment balances are zero."}
+              ? copy(
+                  "Use this to correct a deal recorded in error. Its financial history stays available.",
+                )
+              : copy(
+                  "A deal can be voided after its active receipt and payment balances are zero.",
+                )}
           </p>
         </DealPanel>
       )}
@@ -329,9 +388,9 @@ export function ManagerDealDetail({
             setAction(undefined);
             startTransition(() => router.refresh());
           }}
-          onClose={(uncertain) => {
+          onClose={(reviewRequired) => {
             setAction(undefined);
-            if (uncertain) setNeedsReview(true);
+            if (reviewRequired) setNeedsReview(true);
           }}
           onSaved={(message) => {
             setAction(undefined);

@@ -5,6 +5,7 @@ import { request } from "@playwright/test";
 export default async function warmup() {
   const client = await request.newContext({
     baseURL: "http://localhost:3100",
+    timeout: 120_000,
     extraHTTPHeaders: { Origin: "http://localhost:3100" },
   });
   let propertyId: string | undefined;

@@ -11,11 +11,17 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-async function requestPublicContent<T>(path: string): Promise<T> {
+async function requestPublicContent<T>(
+  path: string,
+  locale: string,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${getBackendOrigin()}/api/v1/public/${path}`, {
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        "Accept-Language": locale === "ar" ? "ar" : "en",
+      },
       cache: "no-store",
       credentials: "omit",
       signal: AbortSignal.timeout(20_000),
@@ -40,19 +46,20 @@ async function requestPublicContent<T>(path: string): Promise<T> {
   return body as T;
 }
 
-export const getPublicAgency = cache(() =>
-  requestPublicContent<PublicAgency>("agency"),
+export const getPublicAgency = cache((locale = "en") =>
+  requestPublicContent<PublicAgency>("agency", locale),
 );
 
-export const getPublicAgents = cache(() =>
-  requestPublicContent<PublicAgentList>("agents"),
+export const getPublicAgents = cache((locale = "en") =>
+  requestPublicContent<PublicAgentList>("agents", locale),
 );
 
-export const getPublicAgent = cache(async (slug: string) => {
+export const getPublicAgent = cache(async (slug: string, locale = "en") => {
   if (slug.length > 80 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new ApiError(404, "NOT_FOUND", "This public profile was not found.");
   }
   return requestPublicContent<PublicAgentDetail>(
     `agents/${encodeURIComponent(slug)}`,
+    locale,
   );
 });

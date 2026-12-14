@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   },
 }));
-import { generateMetadata } from "@/app/(public)/agents/[slug]/page";
+import { generateMetadata } from "@/app/[locale]/(public)/agents/[slug]/page";
 
 it.each([
   [true, false, false],

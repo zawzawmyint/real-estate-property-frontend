@@ -12,9 +12,11 @@ import {
 const text = (max: number) => z.string().trim().min(1).max(max);
 const fields = {
   title: text(160),
+  titleAr: text(160).nullable(),
   purpose: z.enum(propertyPurposes),
   type: z.enum(propertyTypes).nullable(),
   description: text(10_000).nullable(),
+  descriptionAr: text(10_000).nullable(),
   priceFils: z.number().int().min(1).max(1_000_000_000_000).nullable(),
   city: text(120).nullable(),
   community: text(120).nullable(),

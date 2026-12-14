@@ -1,4 +1,6 @@
 "use client";
+import { useLocaleNavigationGuard } from "@/i18n/locale-navigation-guard";
+import { useCrmCopy } from "@/i18n/crm-copy";
 
 import { useId } from "react";
 import { useForm } from "react-hook-form";
@@ -42,7 +44,7 @@ type SharedProps = {
   deal: ManagerDeal;
   saveCommission: SaveCommission;
   onSaved: (notice: string) => void;
-  onClose: (uncertain?: boolean) => void;
+  onClose: (reviewRequired: boolean) => void;
   onReview: () => void;
 };
 
@@ -68,9 +70,13 @@ function EntryDialog({
   onClose,
   onReview,
 }: SharedProps & { kind: "receipt" | "payout" }) {
+  const copy = useCrmCopy();
+  const { locale } = copy;
   const id = useId();
   const isPayout = kind === "payout";
-  const label = isPayout ? "Record agent payment" : "Record receipt";
+  const label = isPayout
+    ? copy("Record agent payment")
+    : copy("Record receipt");
   const maximum = isPayout
     ? deal.eligiblePayoutFils
     : deal.collectionOutstandingFils;
@@ -96,20 +102,26 @@ function EntryDialog({
   });
   const {
     register,
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting, isValidating },
   } = form;
   const mutation = useCommissionMutation(
     saveCommission,
     () =>
       onSaved(
-        isPayout ? "Agent payment recorded." : "Commission receipt recorded.",
+        isPayout
+          ? copy("Agent payment recorded.")
+          : copy("Commission receipt recorded."),
       ),
     onReview,
   );
+  useLocaleNavigationGuard({
+    dirty: isDirty,
+    pending: isSubmitting || isValidating,
+  });
   const dialogProps = {
     open: true,
     onOpenChange: (open: boolean) => {
-      if (!open && !mutation.closeBlocked) onClose(mutation.uncertain);
+      if (!open && !mutation.closeBlocked) onClose(mutation.needsReview);
     },
   };
 
@@ -123,9 +135,11 @@ function EntryDialog({
           <DialogTitle>{label}</DialogTitle>
           <DialogDescription>
             {isPayout
-              ? "Record a payment already made to the agent."
-              : "Record commission the agency has already received."}{" "}
-            Available amount {formatAed(maximum)}.
+              ? copy("Record a payment already made to the agent.")
+              : copy("Record commission the agency has already received.")}{" "}
+            {copy("Available amount: {v0}.", {
+              v0: formatAed(maximum, locale),
+            })}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -152,7 +166,11 @@ function EntryDialog({
                 if (amountFils > maximum)
                   form.setError(
                     "amount",
-                    { message: `Enter ${formatAed(maximum)} or less.` },
+                    {
+                      message: copy("Enter {v0} or less.", {
+                        v0: formatAed(maximum, locale),
+                      }),
+                    },
                     { shouldFocus: true },
                   );
                 else
@@ -160,8 +178,10 @@ function EntryDialog({
                     "occurredOn",
                     {
                       message: isPayout
-                        ? "Use the date collection was completed or a later date."
-                        : "Use the closing date or a later date.",
+                        ? copy(
+                            "Use the date collection was completed or a later date.",
+                          )
+                        : copy("Use the closing date or a later date."),
                     },
                     { shouldFocus: true },
                   );
@@ -192,37 +212,38 @@ function EntryDialog({
           >
             <TextField
               id={`${id}-amount`}
-              label="Amount (AED)"
+              label={copy("Amount (AED)")}
+              dir="ltr"
               inputMode="decimal"
               maxLength={14}
               {...register("amount")}
-              error={errors.amount?.message}
+              error={copy(errors.amount?.message ?? "") || undefined}
             />
             <TextField
               id={`${id}-date`}
-              label={isPayout ? "Payment date" : "Receipt date"}
+              label={isPayout ? copy("Payment date") : copy("Receipt date")}
               type="date"
               min={firstDate}
               max={dubaiDate()}
               {...register("occurredOn")}
-              error={errors.occurredOn?.message}
+              error={copy(errors.occurredOn?.message ?? "") || undefined}
             />
             <TextField
               id={`${id}-reference`}
-              label="Reference (optional)"
+              label={copy("Reference (optional)")}
               maxLength={120}
               fieldClassName="sm:col-span-2"
               {...register("reference")}
-              error={errors.reference?.message}
+              error={copy(errors.reference?.message ?? "") || undefined}
             />
             <TextareaField
               id={`${id}-note`}
-              label="Note (optional)"
+              label={copy("Note (optional)")}
               rows={2}
               maxLength={500}
               fieldClassName="sm:col-span-2"
               {...register("note")}
-              error={errors.note?.message}
+              error={copy(errors.note?.message ?? "") || undefined}
             />
           </fieldset>
           <DialogFooter className="mt-5">
@@ -231,13 +252,15 @@ function EntryDialog({
                 <Button variant="outline" disabled={mutation.closeBlocked} />
               }
             >
-              {mutation.uncertain ? "Close and review later" : "Cancel"}
+              {mutation.needsReview
+                ? copy("Close and review later")
+                : copy("Cancel")}
             </DialogClose>
             <SubmitButton
               pending={mutation.pending}
               disabled={mutation.blocked}
-              label={isPayout ? "Record payment" : "Record receipt"}
-              pendingLabel="Recording…"
+              label={isPayout ? copy("Record payment") : copy("Record receipt")}
+              pendingLabel={copy("Recording…")}
             />
           </DialogFooter>
         </form>
@@ -254,26 +277,42 @@ function VoidDialog({
   onClose,
   onReview,
 }: SharedProps & { entry?: DealEntry }) {
+  const copy = useCrmCopy();
+  const { locale } = copy;
   const id = useId();
-  const label = entry ? "Void entry" : "Void deal";
+  const label = entry ? copy("Void entry") : copy("Void deal");
   const description = entry
-    ? `Void the ${entry.kind === "receipt" ? "receipt" : "agent payment"} of ${formatAed(entry.amountFils)}. The original entry stays in the history.`
-    : `Void the deal for ${deal.property.title} with agency commission of ${formatAed(deal.commissionFils)}. Its terms and history stay available.`;
+    ? copy("Void the {v0} of {v1}. The original entry stays in the history.", {
+        v0: entry.kind === "receipt" ? copy("receipt") : copy("agent payment"),
+        v1: formatAed(entry.amountFils, locale),
+      })
+    : copy(
+        "Void the deal for {v0} with agency commission of {v1}. Its terms and history stay available.",
+        {
+          v0: `\u2068${deal.property.title}\u2069`,
+          v1: formatAed(deal.commissionFils, locale),
+        },
+      );
   const form = useForm({
     resolver: zodResolver(reasonFieldsSchema),
     defaultValues: { reason: "" },
   });
   const mutation = useCommissionMutation(
     saveCommission,
-    () => onSaved(entry ? "Entry voided." : "Deal voided."),
+    () => onSaved(entry ? copy("Entry voided.") : copy("Deal voided.")),
     onReview,
   );
+  const { isDirty, isSubmitting, isValidating } = form.formState;
+  useLocaleNavigationGuard({
+    dirty: isDirty,
+    pending: isSubmitting || isValidating,
+  });
 
   return (
     <AlertDialog
       open
       onOpenChange={(open) => {
-        if (!open && !mutation.closeBlocked) onClose(mutation.uncertain);
+        if (!open && !mutation.closeBlocked) onClose(mutation.needsReview);
       }}
     >
       <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:max-w-[calc(100%-2rem)] sm:data-[size=default]:max-w-sm">
@@ -313,22 +352,28 @@ function VoidDialog({
           {mutation.feedback}
           <TextareaField
             id={`${id}-reason`}
-            label="Reason"
+            label={copy("Reason")}
             rows={3}
             maxLength={500}
             disabled={mutation.blocked}
             {...form.register("reason")}
-            error={form.formState.errors.reason?.message}
+            error={
+              copy(form.formState.errors.reason?.message ?? "") || undefined
+            }
           />
           <AlertDialogFooter className="mt-5">
             <AlertDialogCancel disabled={mutation.closeBlocked}>
-              {mutation.uncertain ? "Close and review later" : "Cancel"}
+              {mutation.needsReview
+                ? copy("Close and review later")
+                : copy("Cancel")}
             </AlertDialogCancel>
             <SubmitButton
               pending={mutation.pending}
               disabled={mutation.blocked}
-              label={`Confirm ${label.toLowerCase()}`}
-              pendingLabel="Voiding…"
+              label={
+                entry ? copy("Confirm void entry") : copy("Confirm void deal")
+              }
+              pendingLabel={copy("Voiding…")}
             />
           </AlertDialogFooter>
         </form>

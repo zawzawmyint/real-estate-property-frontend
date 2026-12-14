@@ -1,5 +1,6 @@
+import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button-variants";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EmptyState } from "@/components/layout/empty-state";
 import { getPublicProperties } from "@/lib/api/server";
@@ -11,6 +12,7 @@ import { PropertyRetry } from "./property-retry";
 import { parsePublicFilters, serializePropertyFilters } from "../data/filters";
 
 export async function PropertyResults({ query }: { query: string }) {
+  const t = await getTranslations("public.propertyResults");
   const filters = parsePublicFilters(new URLSearchParams(query));
   const firstPage = `/properties?${serializePropertyFilters({ ...filters, page: 1 })}`;
   let result;
@@ -21,8 +23,7 @@ export async function PropertyResults({ query }: { query: string }) {
     return (
       <Alert className="mt-8">
         <AlertDescription>
-          We couldn’t load the property collection. Please try again in a
-          moment. <PropertyRetry />
+          {t("failed")} <PropertyRetry />
         </AlertDescription>
       </Alert>
     );
@@ -32,11 +33,9 @@ export async function PropertyResults({ query }: { query: string }) {
     <>
       <div className="listings-results-toolbar">
         <p role="status" className="text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">
-            {result.total.toLocaleString("en-AE")}
-          </span>{" "}
-          {result.total === 1 ? "property" : "properties"}{" "}
-          {filters.purpose === "rent" ? "for rent" : "for sale"}
+          {t(filters.purpose === "rent" ? "rentCount" : "saleCount", {
+            count: result.total,
+          })}
         </p>
         <PropertySort query={query} />
       </div>
@@ -47,14 +46,8 @@ export async function PropertyResults({ query }: { query: string }) {
           action={publicSaveControl}
         />
       ) : (
-        <EmptyState
-          title={result.total ? "No properties on this page" : "No homes found"}
-        >
-          <p>
-            {result.total
-              ? "Explore the first page to see the available homes."
-              : "Try a different location or a wider budget to explore more of our collection."}
-          </p>
+        <EmptyState title={result.total ? t("emptyPage") : t("empty")}>
+          <p>{result.total ? t("firstPageHelp") : t("emptyHelp")}</p>
           <Link
             href={result.total ? firstPage : "/properties?purpose=sale"}
             className={buttonVariants({
@@ -62,14 +55,13 @@ export async function PropertyResults({ query }: { query: string }) {
               className: "mt-5",
             })}
           >
-            {result.total ? "Go to the first page" : "Clear all filters"}
+            {result.total ? t("firstPage") : t("clear")}
           </Link>
         </EmptyState>
       )}
       {result.items.some((property) => property.isDemo) && (
         <p className="mt-6 text-xs leading-6 text-muted-foreground">
-          Demo properties use sample details and AI-generated illustrative
-          imagery. They are not real listings.
+          {t("demo")}
         </p>
       )}
       <PropertyPagination

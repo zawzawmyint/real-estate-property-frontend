@@ -162,11 +162,26 @@ export function propertyExportQuery(filters: PropertyFilters) {
   return params.toString();
 }
 
-export function formatPrice(fils: number, purpose?: string): string {
+export function formatPrice(
+  fils: number,
+  purpose?: string,
+  locale = "en",
+): string {
+  if (locale === "ar")
+    return (
+      formatNumber(fils / 100) + " د.إ." + (purpose === "rent" ? " سنويًا" : "")
+    );
   return `AED ${new Intl.NumberFormat("en-AE", { maximumFractionDigits: 2 }).format(fils / 100)}${purpose === "rent" ? "/year" : ""}`;
 }
 
-export function formatArea(area: string | number): string {
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-AE", { maximumFractionDigits: 2 }).format(
+    value,
+  );
+}
+
+export function formatArea(area: string | number, locale = "en"): string {
+  if (locale === "ar") return formatNumber(Number(area)) + " قدم²";
   return `${new Intl.NumberFormat("en-AE", { maximumFractionDigits: 2 }).format(Number(area))} sqft`;
 }
 

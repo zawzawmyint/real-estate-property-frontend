@@ -1,3 +1,4 @@
+import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ const apiOrigin = parseApiOrigin(process.env.API_URL);
 const nextConfig: NextConfig = {
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
   poweredByHeader: false,
+  devIndicators: false,
   logging: {
     // Native verification uses a query token; invitation confirmation passes a token to a Server Action.
     incomingRequests: { ignore: [/\/api\/v1\/client-auth\/verify-email/] },
@@ -14,7 +16,6 @@ const nextConfig: NextConfig = {
   },
   ...(process.env.E2E_TEST_RUN === "1"
     ? {
-        devIndicators: false as const,
         // Keep warmed routes compiled throughout long serial browser runs.
         onDemandEntries: {
           maxInactiveAge: 60 * 60 * 1000,
@@ -32,4 +33,4 @@ const nextConfig: NextConfig = {
     ];
   },
 };
-export default nextConfig;
+export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);

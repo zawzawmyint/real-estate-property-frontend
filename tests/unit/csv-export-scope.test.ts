@@ -16,7 +16,7 @@ vi.mock("@/components/crm/csv-export-button", () => ({
     createElement("span", { "data-scope": scope, "data-query": query }),
 }));
 
-import PropertiesPage from "@/app/(staff)/crm/properties/page";
+import PropertiesPage from "@/app/[locale]/(staff)/crm/properties/page";
 import { csvNavigationChangesScope } from "@/components/crm/csv-export";
 
 it.each(["leads", "properties"])(

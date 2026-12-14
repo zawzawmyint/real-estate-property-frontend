@@ -1,6 +1,9 @@
 "use client";
+import { useCrmCopy } from "@/i18n/crm-copy";
+
 import { useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { SelectField } from "@/components/forms/fields";
 import { CollectionToolbar } from "@/components/crm/collection-toolbar";
 import { FilterPanel } from "@/components/layout/filter-panel";
@@ -15,6 +18,7 @@ export function TaskToolbar({
   filters: TaskFilters;
   leadMode?: boolean;
 }) {
+  const copy = useCrmCopy();
   const ready = useClientReady();
   const router = useRouter();
   const pathname = usePathname();
@@ -27,7 +31,7 @@ export function TaskToolbar({
     <>
       <SelectField
         id={`${prefix}-status`}
-        label="Task status"
+        label={copy("Task status")}
         fieldClassName={
           leadMode
             ? undefined
@@ -41,14 +45,14 @@ export function TaskToolbar({
           if (value !== "open" && due === "overdue") setDue("all");
         }}
       >
-        <option value="open">Open</option>
-        <option value="completed">Completed</option>
-        <option value="cancelled">Cancelled</option>
-        <option value="all">All statuses</option>
+        <option value="open">{copy("Open")}</option>
+        <option value="completed">{copy("Completed")}</option>
+        <option value="cancelled">{copy("Cancelled")}</option>
+        <option value="all">{copy("All statuses")}</option>
       </SelectField>
       <SelectField
         id={`${prefix}-due`}
-        label="Due"
+        label={copy("Due")}
         fieldClassName={
           leadMode
             ? undefined
@@ -62,13 +66,13 @@ export function TaskToolbar({
           if (value === "overdue") setStatus("open");
         }}
       >
-        <option value="all">Any time</option>
-        <option value="overdue">Overdue</option>
-        <option value="today">Today · Dubai</option>
-        <option value="upcoming">Upcoming</option>
+        <option value="all">{copy("Any time")}</option>
+        <option value="overdue">{copy("Overdue")}</option>
+        <option value="today">{copy("Today · Dubai")}</option>
+        <option value="upcoming">{copy("Upcoming")}</option>
       </SelectField>
       <Button type="submit" variant={leadMode ? "outline" : "default"}>
-        Apply filters
+        {copy("Apply filters")}
       </Button>
     </>
   );
