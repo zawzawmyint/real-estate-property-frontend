@@ -27,7 +27,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: "/api/v1/:path((?!client-auth(?:/|$)).*)",
+        source:
+          "/api/v1/:path((?!(?:client-auth|client/documents|staff/leads/[^/]+/documents)(?:/|$)).*)",
         destination: `${apiOrigin}/api/v1/:path`,
       },
     ];

@@ -614,3 +614,143 @@ test("invited client confirms connection, reads the scheduled viewing, and loses
     await context.close();
   }
 });
+
+test("private documents support two-sided submission, review, reuse and independent withdrawal", async ({
+  page,
+}, info) => {
+  test.skip(
+    process.env.STAFF_E2E_DOCUMENTS !== "1",
+    "Requires disposable document storage and scanner",
+  );
+  test.setTimeout(300000);
+  const email = await verifiedAccount(page, "documents-");
+  const agent = await staff(page, info.project.name, "agent");
+  await staff(page, info.project.name, "manager");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  async function confirm(name: string) {
+    await dialog.getByRole("button", { name, exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 30000 });
+    await expect(page.getByText("Documents updated.")).toBeVisible();
+  }
+  let nextInvitation = 0;
+  async function linkedLead() {
+    const created = await createReviewedLead(page.request, {
+      headers,
+      data: {
+        submissionId: randomUUID(),
+        name: "Document " + randomUUID().slice(0, 8),
+        email,
+        purpose: "sale",
+        source: "call",
+        assignedAgentId: agent.id,
+      },
+    });
+    expect(created.status()).toBe(201);
+    const url = "/crm/leads/" + (await created.json()).id;
+    await page.goto(url);
+    // Portal invitations to the same recipient have a one-minute cooldown.
+    const remaining = nextInvitation - Date.now();
+    if (remaining > 0)
+      await new Promise((resolve) => setTimeout(resolve, remaining));
+    await button("Invite to client portal").click();
+    await expect(
+      page.getByText("Invitation submitted for delivery."),
+    ).toBeVisible();
+    nextInvitation = Date.now() + 60_000;
+    await page.goto(
+      await emailLink(page.request, email, "/portal/invitations/accept"),
+    );
+    await button("Confirm connection").click();
+    await expect(page.getByText("Your account is connected.")).toBeVisible();
+    await page.goto(url);
+    await button("Request documents").click();
+    await dialog.getByLabel("Emirates ID").check();
+    await confirm("Request documents");
+    return url;
+  }
+  const first = await linkedLead();
+  await button("Send reminder").click();
+  await confirm("Send reminder");
+  await page.goto("/portal/documents");
+  await button("Share new files").focus();
+  await page.keyboard.press("Enter");
+  const png = await page.locator("h1").first().screenshot();
+  const files = ["front", "back"].map((name) => ({
+    name: name + ".png",
+    mimeType: "image/png",
+    buffer: png,
+  }));
+  const picker = dialog.locator("input[type=file]");
+  await picker.setInputFiles([
+    ...files,
+    { name: "bad.txt", mimeType: "text/plain", buffer: Buffer.from("no") },
+  ]);
+  await expect(dialog.getByText(/Choose matching PDF/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove bad.txt" }).click();
+  await confirm("Share new files");
+  await expect(page.getByText("Pending review", { exact: true })).toBeVisible();
+  await page.goto(first);
+  await expect(
+    page.getByRole("button", { name: /^Download file-/ }),
+  ).toHaveCount(2);
+  await button("Preview file-1.png").click();
+  await expect(dialog.getByRole("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button("Reject submission").click();
+  await dialog
+    .getByLabel("Reason shown to the client")
+    .fill("Please upload clear images");
+  await confirm("Reject submission");
+  await page.goto("/portal/documents");
+  await expect(page.getByText("Please upload clear images")).toBeVisible();
+  await button("Add new version").click();
+  await picker.setInputFiles(files);
+  await confirm("Add new version");
+  await button("Share this version").click();
+  await confirm("Share this version");
+  await page.goto(first);
+  await button("Verify submission").click();
+  await confirm("Verify submission");
+  await expect(page.getByText("1 of 1 verified")).toBeVisible();
+  await button("Upload staff record").click();
+  await picker.setInputFiles(files[0]!);
+  await confirm("Upload staff record");
+  await button("Share with client").click();
+  await confirm("Share with client");
+  await page.goto("/portal/documents");
+  await expect(
+    page.getByRole("heading", { name: "Contract", exact: true }),
+  ).toBeVisible();
+  await captureAccount(page, info, "documents");
+  await page.goto("/ar/portal/documents");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "مستنداتي" }),
+  ).toBeVisible();
+  await captureAccount(page, info, "documents-ar");
+  await page.goto(first);
+  await button("Withdraw access").click();
+  await confirm("Withdraw access");
+  await page.goto("/portal/documents");
+  await expect(
+    page.getByRole("heading", { name: "Contract", exact: true }),
+  ).toHaveCount(0);
+  const second = await linkedLead();
+  await page.goto("/portal/documents");
+  await button("Share this version").click();
+  await confirm("Share this version");
+  await expect(button("Revoke access")).toHaveCount(2);
+  await button("Revoke access").first().click();
+  await confirm("Revoke access");
+  await expect(button("Revoke access")).toHaveCount(1);
+  await expect(page.getByText("Awaiting upload", { exact: true })).toHaveCount(
+    1,
+  );
+  await page.goto(second);
+  await button("Cancel request").click();
+  await confirm("Cancel request");
+  await expect(
+    page.getByRole("article").getByText("Cancelled", { exact: true }),
+  ).toBeVisible();
+});

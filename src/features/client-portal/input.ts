@@ -5,9 +5,14 @@ export function safePortalReturn(value: unknown): string {
   if (typeof value !== "string") return accountHome;
   const path = value.replace(/^\/(?:ar|en)(?=\/|$)/, "") || "/";
   if (
-    ["/portal", accountHome, "/portal/viewings", "/properties", "/"].includes(
-      path,
-    )
+    [
+      "/portal",
+      accountHome,
+      "/portal/viewings",
+      "/portal/documents",
+      "/properties",
+      "/",
+    ].includes(path)
   )
     return path;
   const match = /^\/properties\/([^/?#]+)$/.exec(path);

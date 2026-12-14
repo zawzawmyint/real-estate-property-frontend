@@ -24,6 +24,7 @@ import { parseTaskFilters, taskHref } from "@/features/tasks/data/filters";
 import { TaskToolbar } from "@/features/tasks/crm/task-toolbar";
 import { TaskLoading, TaskResults } from "@/features/tasks/crm/results";
 import { getDealByLead } from "@/features/deal-commissions/server";
+import { DocumentSection, DocumentLoading } from "@/features/documents/section";
 export default async function LeadDetailPage({
   params,
   searchParams,
@@ -87,6 +88,10 @@ export default async function LeadDetailPage({
       </main>
     );
   }
+  const dealLookup =
+    staff.role !== "agent"
+      ? await getDealByLead(id).catch(() => null)
+      : undefined;
   return (
     <LeadDetail
       key={id}
@@ -98,10 +103,17 @@ export default async function LeadDetailPage({
           : undefined
       }
       manager={staff.role !== "agent"}
-      dealLookup={
-        staff.role !== "agent"
-          ? await getDealByLead(id).catch(() => null)
-          : undefined
+      dealLookup={dealLookup}
+      documents={
+        staff.role !== "agent" || lead.assignedAgent?.id === staff.id ? (
+          <Suspense fallback={<DocumentLoading />}>
+            <DocumentSection
+              scope={{ leadId: id, actorId: staff.id }}
+              dealId={dealLookup?.deal?.id}
+              enquiry={lead.name}
+            />
+          </Suspense>
+        ) : null
       }
       back={safeLeadReturn(query.from, staff.role)}
       saved={query.saved === "1"}

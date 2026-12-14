@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { portalAuth } from "./native-client";
 import { useClientReady } from "@/lib/use-client-ready";
 
-export function AccountNav() {
+export function AccountNav({ documents = false }: { documents?: boolean }) {
   const t = useTranslations("portal.navigation");
   const pathname = usePathname();
   const router = useRouter();
@@ -53,6 +53,16 @@ export function AccountNav() {
               "properties",
             ],
             ["/portal/viewings", t("viewings"), t("viewingsShort"), "calendar"],
+            ...(documents
+              ? [
+                  [
+                    "/portal/documents",
+                    t("documents"),
+                    t("documents"),
+                    "tasks",
+                  ] as const,
+                ]
+              : []),
           ] as const
         ).map(([href, label, shortLabel, icon]) => (
           <Link
@@ -63,7 +73,7 @@ export function AccountNav() {
             className={buttonVariants({
               variant: href === pathname ? "default" : "ghost",
               size: "sm",
-              className: "min-w-0 flex-1 gap-2 px-2 sm:flex-none sm:px-3",
+              className: "min-w-fit flex-1 gap-2 px-2 sm:flex-none sm:px-3",
             })}
           >
             <Icon name={icon} />

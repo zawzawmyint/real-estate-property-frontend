@@ -150,7 +150,7 @@ export function LogControls({ filters }: { filters: AuditFilters }) {
           {...register("kind", { onChange: () => setValue("actorId", "") })}
         >
           <option value="">{copy("All sources")}</option>
-          {["staff", "website", "system"].map((v) => (
+          {["staff", "website", "system", "client"].map((v) => (
             <option key={v} value={v}>
               {readable(v, copy.locale)}
             </option>
